@@ -16,7 +16,7 @@
 import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
 import { deviceIds, heaterKeys } from './devices.js';
 import { hasJob, isKnown } from './duet/model.js';
-import { WIDGET_KEY } from './hub.js';
+import { CommandError, WIDGET_KEY } from './hub.js';
 import { DONE_TEXT, STATE_LABELS, formatDuration, heaterName } from './texts.js';
 
 export { WIDGET_KEY };
@@ -228,7 +228,7 @@ export const WIDGETS = {
      */
     async action(hub, { actionKey, settings = {} }) {
       if (!WIDGET_ACTIONS.includes(actionKey)) {
-        throw new Error(`Unknown widget action ${actionKey}`);
+        throw new CommandError('unknown_command');
       }
       await hub.command(settings.device, actionKey);
       return DONE_TEXT[actionKey];

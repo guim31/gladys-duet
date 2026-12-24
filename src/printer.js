@@ -14,6 +14,7 @@
 // -----------------------------------------------------------------------------
 
 import { EventEmitter } from 'node:events';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { DuetClient } from './duet/client.js';
 import {
@@ -31,6 +32,9 @@ export const DEFAULT_TIMINGS = {
   interval: 5_000,
   retryInterval: 30_000,
   afterCommand: 1_000,
+  // After a code, the state it leads to is awaited this long (10 × 0.5 s).
+  confirmStep: 500,
+  confirmAttempts: 10,
   // Failed reads in a row before the printer shows as unreachable.
   tolerance: 2,
 };
@@ -47,6 +51,14 @@ export class PrinterCommandError extends Error {
 // (resume.g), M0 cancels a paused print (cancel.g, else stop.g). The firmware
 // refuses M0 while printing: "Pause the print before attempting to cancel it".
 export const GCODES = { pause: 'M25', resume: 'M24', cancel: 'M0' };
+
+// The state a command leads to: neither `rr_gcode` nor an asynchronous
+// `/machine/code` reports a refused code, the state does.
+const CONFIRMED = {
+  pause: (state) => state === 'pausing' || state === 'paused',
+  resume: (state) => state === 'resuming' || state === 'printing',
+  cancel: (state) => isKnown(state) && state !== 'paused',
+};
 
 export class PrinterLink extends EventEmitter {
   constructor({ slot, url, password, fetch, timings, now = Date.now }) {
@@ -141,7 +153,10 @@ export class PrinterLink extends EventEmitter {
     for (const event of printEvents(this.lastKnown, snapshot)) {
       this.emit('print', event);
     }
-    this.lastKnown = snapshot;
+    if (snapshot.state !== 'off') {
+      // Kept through a power loss: the state after it decides the events.
+      this.lastKnown = snapshot;
+    }
     this.#publish(snapshot, null);
   }
 
@@ -169,14 +184,17 @@ export class PrinterLink extends EventEmitter {
   }
 
   /**
-   * Pause, resume or cancel the current print. Checks the state first: the
-   * firmware would refuse the code anyway, but only in its own console.
+   * Pause, resume or cancel the current print. Checks a fresh state first
+   * (the firmware would refuse the code, but only in its own console), then
+   * waits for the state the code leads to: resolves only once it is seen.
    */
   async command(name) {
     const code = GCODES[name];
     if (!code) {
-      throw new Error(`Unknown command ${name}`);
+      throw new PrinterCommandError('unknown_command');
     }
+    // The last read may be 5 s old: someone may have acted from Duet Web Control.
+    await this.refresh().catch(() => {});
     const { state } = this.snapshot;
     if (state === 'unauthorized') {
       throw new PrinterCommandError('unauthorized');
@@ -212,10 +230,19 @@ export class PrinterLink extends EventEmitter {
         throw new PrinterCommandError('unreachable', err.message);
       }
       throw new PrinterCommandError('command_failed', err.message);
-    } finally {
-      this.refreshDue = this.now() + this.timings.afterCommand;
-      this.#schedule(this.timings.afterCommand);
     }
     logger.info(`Printer ${this.slot}: ${name} sent (${code})`);
+    for (let attempt = 0; attempt < this.timings.confirmAttempts; attempt += 1) {
+      await sleep(this.timings.confirmStep);
+      if (this.stopped) {
+        break;
+      }
+      await this.refresh().catch(() => {});
+      if (CONFIRMED[name](this.snapshot.state)) {
+        return;
+      }
+    }
+    logger.warn(`Printer ${this.slot}: ${name} not confirmed (state ${this.snapshot.state})`);
+    throw new PrinterCommandError('not_confirmed');
   }
 }

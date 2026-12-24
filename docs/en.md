@@ -162,10 +162,9 @@ The variables are read in the following actions with, for instance,
 - No file upload, no print start from Gladys, no temperature or G-code
   command, no webcam, no thumbnails.
 - With several heaters on one tool, the first one is shown.
-- In standalone mode, the firmware does not say how a print ended: a print
-  is "cancelled" when it leaves the paused state without resuming. A print
-  paused then cancelled within 5 seconds may show as finished (SBC mode says
-  it directly).
+- A command counts as done once the printer shows the state it leads to
+  (pausing, resuming, cancelling): if that takes more than 5 seconds, Gladys
+  shows an error, even if the printer acts later.
 - One session of the board is used as long as the integration runs (8 at
   most in standalone mode).
 - Developed without the hardware: feedback welcome.

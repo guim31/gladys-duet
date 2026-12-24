@@ -113,6 +113,7 @@ export function emptySnapshot(state = 'unreachable') {
     upTime: null,
     lastCancelled: null,
     lastAborted: null,
+    lastDuration: null,
   };
 }
 
@@ -242,6 +243,11 @@ export function readModel(model) {
   if (typeof job.lastFileAborted === 'boolean') {
     snapshot.lastAborted = job.lastFileAborted;
   }
+  // Only out of a print: the print time of a print that completed, 0 for one
+  // stopped before its end (StopPrint in GCodes.cpp).
+  if (!hasJob(state)) {
+    snapshot.lastDuration = positive(job.lastDuration);
+  }
   const box = model?.state?.messageBox;
   snapshot.message =
     (isObject(box) ? (plain(box.message) ?? plain(box.title)) : null) ??
@@ -257,6 +263,11 @@ export function readModel(model) {
  */
 export function printEvents(previous, next) {
   if (!previous || !isKnown(previous.state) || !isKnown(next.state)) {
+    return [];
+  }
+  // Power lost, the board still alive: `off` hides every other state. What
+  // comes once the power is back decides (the caller keeps `previous`).
+  if (next.state === 'off') {
     return [];
   }
   const events = [];
@@ -280,13 +291,19 @@ export function printEvents(previous, next) {
     let reason = null;
     if (next.state === 'halted' || rebooted || next.lastAborted === true) {
       reason = 'aborted';
-    } else if (
-      next.lastCancelled === true ||
-      // RepRapFirmware cancels a paused print only: a print that leaves the
-      // paused or cancelling state without DSF's flags was cancelled.
-      (next.lastCancelled === null && ['paused', 'cancelling'].includes(previous.state))
-    ) {
+    } else if (next.lastCancelled === true) {
       reason = 'cancelled';
+    } else if (next.lastCancelled === null) {
+      // Standalone: no flag. `lastDuration` is 0 for a print stopped before
+      // its end (a cancel, an abort from the file, a message box cancelled);
+      // without it, a print that leaves the paused or cancelling state was
+      // cancelled (RepRapFirmware cancels a paused print only).
+      const stopped =
+        next.lastDuration === 0 ||
+        (next.lastDuration === null && ['paused', 'cancelling'].includes(previous.state));
+      if (stopped) {
+        reason = 'cancelled';
+      }
     }
     events.push(reason ? { type: 'failed', reason, ...info } : { type: 'done', ...info });
   }

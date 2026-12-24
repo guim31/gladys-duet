@@ -172,7 +172,7 @@ test('the scene triggers the hub fires are declared, with their filters and vari
   };
   await go(() => printer.setPrinting(), 'print_started');
   await go(() => printer.setStatus('paused'), 'print_paused');
-  await go(() => printer.endPrint(), 'print_failed');
+  await go(() => printer.endPrint({ cancelled: true }), 'print_failed');
   await go(() => printer.setPrinting({ file: '0:/gcodes/b.gcode' }), 'print_started');
   await go(() => printer.endPrint(), 'print_done');
   await go(() => printer.setStatus('halted'), 'printer_error');

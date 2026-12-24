@@ -26,7 +26,7 @@ export const SCENE_ACTIONS = {
     hub.printerOf(fields.device);
     const command = fields.command;
     if (!PRINT_COMMANDS.includes(command)) {
-      throw new Error(`Unknown print command ${command}`);
+      throw new CommandError('unknown_command');
     }
     try {
       await hub.command(fields.device, command);

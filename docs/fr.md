@@ -174,10 +174,9 @@ Les variables se lisent dans les actions suivantes avec, par exemple,
 - Pas d'envoi de fichier, pas de lancement d'impression depuis Gladys, pas de
   commande de température ni de G-code, pas de webcam, pas de vignettes.
 - Avec plusieurs chauffes sur un même outil, la première est affichée.
-- En mode autonome, le firmware ne dit pas comment une impression s'est
-  terminée : elle est « annulée » quand elle quitte l'état en pause sans
-  reprendre. Une impression mise en pause puis annulée en moins de 5 secondes
-  peut apparaître comme terminée (le mode SBC le dit directement).
+- Une commande compte comme faite quand l'imprimante affiche l'état qu'elle
+  entraîne (mise en pause, reprise, annulation) : si cela prend plus de
+  5 secondes, Gladys affiche une erreur, même si l'imprimante agit ensuite.
 - Une session de la carte reste occupée tant que l'intégration tourne (8 au
   plus en mode autonome).
 - Développée sans le matériel : vos retours sont les bienvenus.

@@ -176,11 +176,10 @@ Die Variablen liest du in den folgenden Aktionen zum Beispiel mit
 - Kein Datei-Upload, kein Druckstart aus Gladys, kein Temperatur- oder
   G-Code-Befehl, keine Webcam, keine Vorschaubilder.
 - Bei mehreren Heizungen an einem Werkzeug wird die erste angezeigt.
-- Im eigenständigen Modus sagt die Firmware nicht, wie ein Druck endete: Er
-  gilt als „abgebrochen“, wenn er den pausierten Zustand verlässt, ohne
-  fortgesetzt zu werden. Ein Druck, der innerhalb von 5 Sekunden pausiert und
-  abgebrochen wird, kann als fertig erscheinen (der SBC-Modus sagt es
-  direkt).
+- Ein Befehl gilt als ausgeführt, sobald der Drucker den Status zeigt, zu dem
+  er führt (wird pausiert, wird fortgesetzt, wird abgebrochen): Dauert das
+  länger als 5 Sekunden, zeigt Gladys einen Fehler, auch wenn der Drucker
+  danach reagiert.
 - Eine Sitzung der Platine bleibt belegt, solange die Integration läuft
   (höchstens 8 im eigenständigen Modus).
 - Ohne die Hardware entwickelt: Rückmeldungen willkommen.

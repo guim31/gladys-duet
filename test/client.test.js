@@ -167,3 +167,48 @@ test('not a Duet, nothing listening, a closed session', async (t) => {
   assert.equal(fake.sessions.size, 0);
   assert.ok(fake.requests.some((r) => r.path === '/rr_disconnect'));
 });
+
+test('a root array cut by the firmware (next) is read to its end', async (t) => {
+  const fake = await duet(t, { mode: 'standalone', arrayPage: 1 });
+  const extra = structuredClone(fake.model.tools[0]);
+  fake.model.tools.push(
+    { ...extra, number: 1, heaters: [2] },
+    { ...extra, number: 2, heaters: [3] },
+  );
+  const model = await client(fake).readModel();
+  assert.deepEqual(
+    model.tools.map((tool) => tool.number),
+    [0, 1, 2],
+  );
+  assert.ok(fake.requests.some((r) => r.query.flags === 'd99na2'));
+});
+
+test('without seqs in the live answer, the job and the state are read every cycle', async (t) => {
+  const fake = await duet(t, { seqs: false });
+  const duetClient = client(fake);
+  await duetClient.readModel();
+  fake.setPrinting({ file: '0:/gcodes/part.gcode' });
+  const model = await duetClient.readModel();
+  assert.equal(model.job.file.fileName, '0:/gcodes/part.gcode');
+});
+
+test('the message box comes with the live answer, even once cleared without a counter', async (t) => {
+  const fake = await duet(t);
+  const duetClient = client(fake);
+  fake.setMessage('Load filament');
+  assert.equal((await duetClient.readModel()).state.messageBox.message, 'Load filament');
+  fake.setMessage(null, { touch: false });
+  assert.equal((await duetClient.readModel()).state.messageBox, null);
+});
+
+test('no password: an expired session key is replaced, and two callers share one login', async (t) => {
+  const fake = await duet(t, { password: '', sessionTimeout: 30 });
+  const duetClient = client(fake, '');
+  await duetClient.readModel();
+  await settle(60);
+  await Promise.all([duetClient.readModel(), duetClient.sendCode('M24')]);
+  assert.equal(fake.requests.filter((r) => r.path === '/rr_connect').length, 2);
+  await duetClient.disconnect();
+  await rejects(duetClient.readModel(), 'unreachable');
+  assert.equal(fake.requests.filter((r) => r.path === '/rr_connect').length, 2, 'no login after');
+});

@@ -188,6 +188,8 @@ export const COMMAND_ERRORS = {
     unknown_device: 'This printer is not configured in the integration anymore.',
     control_disabled: 'Commands are off: enable them in the configuration of the integration.',
     command_failed: 'The Duet refused the command.',
+    not_confirmed: 'Command sent, but the printer did not change state: check it.',
+    unknown_command: 'Unknown command.',
   },
   fr: {
     not_printing: 'Aucune impression en cours.',
@@ -202,6 +204,8 @@ export const COMMAND_ERRORS = {
     control_disabled:
       "Les commandes sont désactivées : activez-les dans la configuration de l'intégration.",
     command_failed: 'La Duet a refusé la commande.',
+    not_confirmed: "Commande envoyée, mais l'imprimante n'a pas changé d'état : vérifiez-la.",
+    unknown_command: 'Commande inconnue.',
   },
   de: {
     not_printing: 'Kein Druck aktiv.',
@@ -214,6 +218,8 @@ export const COMMAND_ERRORS = {
     unknown_device: 'Dieser Drucker ist in der Integration nicht mehr eingerichtet.',
     control_disabled: 'Befehle sind aus: Aktiviere sie in der Konfiguration der Integration.',
     command_failed: 'Die Duet hat den Befehl abgelehnt.',
+    not_confirmed: 'Befehl gesendet, aber der Drucker hat seinen Status nicht geändert: Prüfe ihn.',
+    unknown_command: 'Unbekannter Befehl.',
   },
   es: {
     not_printing: 'No hay ninguna impresión en curso.',
@@ -227,6 +233,8 @@ export const COMMAND_ERRORS = {
     control_disabled:
       'Los comandos están desactivados: actívelos en la configuración de la integración.',
     command_failed: 'La Duet ha rechazado el comando.',
+    not_confirmed: 'Comando enviado, pero la impresora no ha cambiado de estado: compruébela.',
+    unknown_command: 'Comando desconocido.',
   },
 };
 

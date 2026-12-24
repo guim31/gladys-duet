@@ -180,6 +180,27 @@ test('cancelled: from paused or cancelling (standalone), or by DSF flags', () =>
   );
 });
 
+test('standalone: lastDuration tells a stopped print (0) from a completed one', () => {
+  // A cancel from a message box or an abort from the file: straight to idle.
+  assert.deepEqual(types(printEvents(snap('printing'), snap('idle', { lastDuration: 0 }))), [
+    'failed:cancelled',
+  ]);
+  // Paused, resumed and finished between two reads: completed.
+  assert.deepEqual(types(printEvents(snap('paused'), snap('idle', { lastDuration: 3600 }))), [
+    'done',
+  ]);
+  const model = fixture('model-mini5-standalone');
+  model.job.lastDuration = 0;
+  assert.equal(readModel(model).lastDuration, 0);
+  model.state.status = 'processing';
+  assert.equal(readModel(model).lastDuration, null, 'only out of a print');
+});
+
+test('a power loss (off) fires nothing; the state after it decides', () => {
+  assert.deepEqual(printEvents(snap('printing'), snap('off')), []);
+  assert.deepEqual(printEvents(snap('printing'), snap('paused')).length, 1);
+});
+
 test('an emergency stop aborts the print and fires an error; a reboot aborts it', () => {
   assert.deepEqual(types(printEvents(snap('printing'), snap('halted'))), [
     'failed:aborted',

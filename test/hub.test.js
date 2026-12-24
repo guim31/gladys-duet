@@ -68,7 +68,7 @@ test('scene events: started, paused, cancelled, done, emergency stop, heater fau
   assert.equal(started.device, deviceId(1));
   const paused = await step(() => printer.setStatus('paused'), 'print_paused');
   assert.equal(paused.duration, '10 min');
-  const cancelled = await step(() => printer.endPrint(), 'print_failed');
+  const cancelled = await step(() => printer.endPrint({ cancelled: true }), 'print_failed');
   assert.equal(cancelled.reason, 'cancelled');
   assert.equal(cancelled.file, 'benchy.gcode');
   await step(
@@ -316,4 +316,49 @@ test('stopping frees the Duet session', async (t) => {
   await world.app.stop();
   assert.equal(printer.sessions.size, 0);
   t.after(() => printer.stop());
+});
+
+test('a command reads a fresh state first, and fails when the printer does not follow', async (t) => {
+  const world = await createWorld({
+    timings: { interval: 60_000, retryInterval: 60_000, confirmStep: 10, confirmAttempts: 20 },
+  });
+  t.after(world.stop);
+  const [printer] = world.servers;
+  const link = world.hub.printers.get(1).link;
+  printer.setPrinting();
+  await link.refresh();
+  printer.setStatus('paused');
+  await link.refresh();
+  // Resumed from Duet Web Control: the integration has not read it yet.
+  printer.setStatus('processing');
+  assert.equal(link.snapshot.state, 'paused');
+  const settings = { device: deviceId(1) };
+  const cancel = await world.gladys.fake.widgetAction('printer', 'cancel', {}, { settings });
+  assert.equal(cancel.success, false);
+  assert.match(cancel.error.fr, /Mettez d'abord l'impression en pause/);
+  assert.deepEqual(printer.codes, []);
+
+  // Accepted by rr_gcode, refused by the firmware afterwards: red, not green.
+  printer.ignoreCodes = true;
+  const pause = await world.gladys.fake.widgetAction('printer', 'pause', {}, { settings });
+  assert.equal(pause.success, false);
+  assert.match(pause.error.fr, /n'a pas changé d'état/);
+  assert.deepEqual(printer.codes, ['M25']);
+});
+
+test('a power loss during a print fires nothing; the print going on fires nothing either', async (t) => {
+  const world = await createWorld();
+  t.after(world.stop);
+  const [printer] = world.servers;
+  printer.setPrinting();
+  await until(() => world.gladys.fake.sceneEvents.some((e) => e.key === 'print_started'));
+  printer.setStatus('off');
+  await until(() => world.hub.printers.get(1).link.snapshot.state === 'off');
+  printer.setStatus('processing');
+  await until(() => world.hub.printers.get(1).link.snapshot.state === 'printing');
+  await settle(100);
+  assert.deepEqual(
+    world.gladys.fake.sceneEvents.map((e) => e.key),
+    ['print_started'],
+  );
 });

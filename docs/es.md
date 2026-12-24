@@ -178,10 +178,9 @@ Las variables se leen en las acciones siguientes con, por ejemplo,
 - Sin envío de archivos, sin inicio de impresión desde Gladys, sin comando de
   temperatura ni de G-code, sin cámara web, sin miniaturas.
 - Con varios calentadores en una herramienta, se muestra el primero.
-- En modo autónomo, el firmware no dice cómo terminó una impresión: se
-  considera «cancelada» cuando sale del estado en pausa sin reanudarse. Una
-  impresión pausada y cancelada en menos de 5 segundos puede aparecer como
-  terminada (el modo SBC lo dice directamente).
+- Un comando cuenta como hecho cuando la impresora muestra el estado al que
+  lleva (pausando, reanudando, cancelando): si tarda más de 5 segundos,
+  Gladys muestra un error, aunque la impresora actúe después.
 - Una sesión de la placa queda ocupada mientras la integración funciona (8
   como máximo en modo autónomo).
 - Desarrollada sin el hardware: sus comentarios son bienvenidos.

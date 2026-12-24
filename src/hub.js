@@ -440,7 +440,7 @@ export class Hub {
   async setValue(device, feature) {
     const key = featureKeyOf(feature?.external_id);
     if (key !== 'pause' && key !== 'resume') {
-      throw new Error(`Feature ${key} cannot be controlled`);
+      throw new CommandError('unknown_command');
     }
     await this.command(device.external_id, key);
   }

@@ -85,6 +85,11 @@ export class DuetClient {
     this.seqs = null;
     // SBC: the path of the object model (`/machine/status`, or `/machine/model`).
     this.modelPath = '/machine/status';
+    // Without `seqs` in the live answer: every key is read again now and then.
+    this.cycles = 0;
+    this.connecting = null;
+    // Set by disconnect(): no login after it (a read in flight would open one).
+    this.closed = false;
   }
 
   async #request(method, path, { query = '', body, accept = 'application/json' } = {}) {
@@ -135,8 +140,23 @@ export class DuetClient {
     return new DuetError(kind, `The Duet answered HTTP ${status} to ${method} ${path}`, status);
   }
 
-  /** Detect the mode and open a session. Throws a DuetError. */
-  async connect() {
+  /**
+   * Detect the mode and open a session. Throws a DuetError. Concurrent calls
+   * (the reading loop and a command, both refused 401) share one login.
+   */
+  connect() {
+    if (this.closed) {
+      return Promise.reject(new DuetError('unreachable', 'Connection closed'));
+    }
+    if (!this.connecting) {
+      this.connecting = this.#connect().finally(() => {
+        this.connecting = null;
+      });
+    }
+    return this.connecting;
+  }
+
+  async #connect() {
     this.connected = false;
     this.sessionKey = null;
     this.seqs = null;
@@ -200,10 +220,16 @@ export class DuetClient {
     if (!this.connected) {
       await this.connect();
     }
+    const usedKey = this.sessionKey;
     let response = await this.#request(method, path, options);
     if (response.status === 401) {
       await response.body?.cancel();
-      await this.connect();
+      // Another request may have logged in again meanwhile: reuse its session.
+      if (this.connecting) {
+        await this.connecting;
+      } else if (!this.connected || this.sessionKey === usedKey) {
+        await this.connect();
+      }
       response = await this.#request(method, path, options);
     }
     if (!response.ok) {
@@ -223,7 +249,29 @@ export class DuetClient {
       // `{ err: 1 }`, or RepRapFirmware 2 (no object model).
       throw new DuetError('not_duet', 'The Duet has no object model (RepRapFirmware 3 required)');
     }
-    return answer.result;
+    return answer;
+  }
+
+  /**
+   * One key of the model. A root array (`tools`) the firmware cut at half its
+   * output buffers ends with `next`: the rest is asked from that index on.
+   */
+  async #rrKey(key) {
+    const first = await this.#rrModel(`?key=${key}&flags=d99n`);
+    let { result } = first;
+    let next = first.next;
+    for (let page = 0; Array.isArray(result) && Number.isInteger(next) && next > 0; page += 1) {
+      if (page >= 20) {
+        throw new DuetError('invalid', `rr_model kept cutting ${key}`);
+      }
+      const more = await this.#rrModel(`?key=${key}&flags=d99na${next}`);
+      if (!Array.isArray(more.result) || more.result.length === 0) {
+        break;
+      }
+      result = [...result.slice(0, next), ...more.result];
+      next = more.next;
+    }
+    return result;
   }
 
   /**
@@ -237,18 +285,27 @@ export class DuetClient {
     if (this.mode === 'sbc') {
       return this.#readSbcModel();
     }
-    const live = await this.#rrModel('?flags=d99fn');
+    // `i`: the fields flagged important too (the message box, even cleared).
+    const { result: live } = await this.#rrModel('?flags=d99fni');
     if (!isObject(live)) {
       throw new DuetError('invalid', 'The Duet sent an empty object model');
     }
-    const seqs = isObject(live.seqs) ? live.seqs : {};
     const previous = this.seqs;
+    this.cycles += 1;
     for (const key of MODEL_KEYS) {
-      if (!previous || !(key in this.model) || seqs[key] !== previous[key]) {
-        this.model[key] = await this.#rrModel(`?key=${key}&flags=d99n`);
+      let stale = !previous || !(key in this.model);
+      if (isObject(live.seqs)) {
+        stale ||= live.seqs[key] !== previous[key];
+      } else {
+        // No counters (an older firmware): the job and the state every cycle,
+        // the rest every minute or so.
+        stale ||= key === 'job' || key === 'state' || this.cycles % 12 === 0;
+      }
+      if (stale) {
+        this.model[key] = await this.#rrKey(key);
       }
     }
-    this.seqs = seqs;
+    this.seqs = isObject(live.seqs) ? live.seqs : {};
     const { seqs: _ignored, ...values } = live;
     this.model = mergeModel(this.model, values);
     return this.model;
@@ -298,6 +355,8 @@ export class DuetClient {
 
   /** Free the session (best effort: it expires anyway after 8 s). */
   async disconnect() {
+    this.closed = true;
+    await this.connecting?.catch(() => {});
     if (!this.connected) {
       return;
     }

@@ -284,10 +284,20 @@ sessionTimeout }` (`err` 1 mot de passe refusé, 2 plus de session libre, 8 au p
   `job.filePosition`, `duration`, `layer`, `timesLeft`…) et les compteurs `seqs` ; un compteur qui bouge →
   `rr_model?key=<clé>&flags=d99n`. `job.file` (nom, taille, couches), `heat.bedHeaters`, `tools[].heaters`,
   `state.messageBox`, `network.name` ne sont pas `live`. Une carte à court de tampons répond 501 : passager.
-- **Fin d'impression.** RRF autonome ne dit pas comment un fichier s'est terminé (`lastFileCancelled` /
-  `lastFileAborted` n'existent que dans DSF). RRF refuse `M0` hors pause (« Pause the print before attempting to
-  cancel it ») : une impression qui quitte l'état `paused`/`cancelling` vers le repos a été annulée.
-  `halted` ou un `upTime` qui recule (redémarrage) = interrompue.
+- **Fin d'impression.** `lastFileCancelled` / `lastFileAborted` n'existent que dans DSF. En autonome,
+  `job.lastDuration` (hors impression seulement) vaut la durée d'une impression menée à terme, **0** pour une
+  impression arrêtée (`StopPrint`, GCodes.cpp) : annulation, `abort` du fichier, boîte M291 annulée, qui passent
+  de `processing` à `idle` sans pause. À défaut, une impression qui quitte `paused`/`cancelling` a été annulée
+  (RRF refuse `M0` hors pause). `halted` ou un `upTime` qui recule (redémarrage) = interrompue.
+- **`off` masque tout** (RepRap.cpp : perte de l'alimentation, carte sur USB/5 V) : aucun événement, et le
+  dernier état connu est gardé ; l'état d'après décide.
+- **`rr_gcode` répond `{ buff }`** et `/machine/code?async=true` une chaîne vide, même pour un code refusé : une
+  commande relit l'état avant (il peut dater de 5 s), puis attend l'état qu'elle entraîne (5 s) avant de
+  répondre en vert.
+- **Tableaux racine coupés** (`?key=tools`) à la moitié des tampons de sortie, avec `"next": N` : redemander
+  avec `flags=…a<N>`. `state.messageBox` est `important`, pas `live`, et une boîte expirée ne bouge pas
+  `seqs.state` : la lecture live demande `flags=d99fni`. Sans `seqs` (firmware ancien), `job` et `state` sont
+  relus à chaque cycle.
 - **Commandes** : `M25` pause (`pause.g`), `M24` reprise (`resume.g`), `M0` annulation d'une impression en pause
   (`cancel.g`, sinon `stop.g`). En SBC, `POST /machine/code?async=true` (sinon la requête attend la fin de
   `pause.g`). Désactivées par défaut (`allow_control`) ; jamais de chauffe.

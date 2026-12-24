@@ -66,6 +66,8 @@ export class FakeDuet {
     sessionKeys = true,
     sessionTimeout = 8000,
     statusPath = true,
+    seqs = true,
+    arrayPage = Infinity,
   } = {}) {
     this.mode = mode;
     this.password = password;
@@ -75,6 +77,12 @@ export class FakeDuet {
     this.sessionTimeout = sessionTimeout;
     // DSF 3.6 dropped nothing, but a future one may serve /machine/model only.
     this.statusPath = statusPath;
+    // An older firmware without `seqs` in its live answer.
+    this.withSeqs = seqs;
+    // Root arrays cut after this many elements, with `next` (a full buffer).
+    this.arrayPage = arrayPage;
+    // Codes accepted but without effect (refused by the firmware afterwards).
+    this.ignoreCodes = false;
     this.seqs = Object.fromEntries(KEYS.map((key) => [key, 1]));
     // key -> last query time; key 0 is a session bound to the address only.
     this.sessions = new Map();
@@ -147,7 +155,8 @@ export class FakeDuet {
     const job = this.model.job;
     const fileChanged = job.file.fileName !== file;
     job.file = { ...job.file, fileName: file, size, numLayers: layers };
-    Object.assign(job, { filePosition: position, duration, layer });
+    // Out of a print only, like lastFileName (PrintMonitor.cpp).
+    Object.assign(job, { filePosition: position, duration, layer, lastDuration: null });
     job.timesLeft = { filament: left + 60, file: left + 120, slicer: left };
     if ('lastFileCancelled' in job) {
       Object.assign(job, { lastFileCancelled: false, lastFileAborted: false });
@@ -158,12 +167,17 @@ export class FakeDuet {
     }
   }
 
-  /** Finished (DSF sets its flags), cancelled or aborted. */
+  /**
+   * Finished, cancelled or aborted: RepRapFirmware keeps the print time of a
+   * completed print in lastDuration, 0 otherwise; DSF also sets its flags.
+   */
   endPrint({ cancelled = false, aborted = false } = {}) {
-    if ('lastFileCancelled' in this.model.job) {
-      this.model.job.lastFileCancelled = cancelled;
-      this.model.job.lastFileAborted = aborted;
+    const job = this.model.job;
+    if ('lastFileCancelled' in job) {
+      job.lastFileCancelled = cancelled;
+      job.lastFileAborted = aborted;
     }
+    job.lastDuration = cancelled || aborted ? 0 : (job.duration ?? 0);
     this.setIdle();
   }
 
@@ -171,16 +185,21 @@ export class FakeDuet {
     Object.assign(this.model.heat.heaters[index], values);
   }
 
-  setMessage(message) {
+  /** A message box (M291); a box that times out does not move the counter. */
+  setMessage(message, { touch = true } = {}) {
     this.model.state.messageBox = message
       ? { message, title: 'Filament', mode: 2, seq: 3, timeout: 0, cancelButton: false }
       : null;
-    this.touch('state');
+    if (touch) {
+      this.touch('state');
+    }
   }
 
   /** The `f` answer: the fields RepRapFirmware flags live, and the counters. */
-  #live() {
+  #live(flags) {
     const { model } = this;
+    // `i`: the fields flagged important too (state.messageBox, even null).
+    const important = flags.includes('i') ? ['messageBox'] : [];
     return {
       heat: {
         heaters: model.heat.heaters.map((heater) =>
@@ -198,14 +217,17 @@ export class FakeDuet {
         'timesLeft',
         'warmUpDuration',
       ]),
-      seqs: { ...this.seqs, reply: 0, volChanges: [0, 0] },
-      state: pick(model.state, ['status', 'time', 'upTime']),
+      ...(this.withSeqs ? { seqs: { ...this.seqs, reply: 0, volChanges: [0, 0] } } : {}),
+      state: pick(model.state, ['status', 'time', 'upTime', ...important]),
       tools: model.tools.map((tool) => pick(tool, ['active', 'isRetracted', 'standby', 'state'])),
     };
   }
 
   #applyCode(code) {
     this.codes.push(code);
+    if (this.ignoreCodes) {
+      return;
+    }
     const status = this.model.state.status;
     const word = code.trim().split(/\s+/)[0].toUpperCase();
     if (word === 'M25' && status === 'processing') {
@@ -218,10 +240,11 @@ export class FakeDuet {
   }
 
   #authenticated(req) {
-    if (this.password === '') {
+    const raw = req.headers['x-session-key'];
+    if (this.password === '' && raw === undefined) {
+      // No password: the firmware opens an address session by itself.
       return true;
     }
-    const raw = req.headers['x-session-key'];
     const key = raw === undefined ? 0 : Number(raw);
     const seen = this.sessions.get(key);
     if (seen === undefined || Date.now() - seen > this.sessionTimeout) {
@@ -318,11 +341,19 @@ export class FakeDuet {
         }
         const flags = query.flags ?? '';
         if (!query.key && flags.includes('f')) {
-          json(200, { key: '', flags, result: this.#live() });
+          json(200, { key: '', flags, result: this.#live(flags) });
           return;
         }
         const result = query.key ? (this.model[query.key] ?? null) : this.model;
-        json(200, { key: query.key ?? '', flags, result: structuredClone(result) });
+        const start = Number(/a(\d+)/.exec(flags)?.[1] ?? 0);
+        if (Array.isArray(result) && result.length - start > this.arrayPage) {
+          const next = start + this.arrayPage;
+          const page = structuredClone(result.slice(start, next));
+          json(200, { key: query.key, flags, result: page, next });
+          return;
+        }
+        const sliced = Array.isArray(result) ? result.slice(start) : result;
+        json(200, { key: query.key ?? '', flags, result: structuredClone(sliced) });
         return;
       }
       case '/rr_gcode':

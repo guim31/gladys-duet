@@ -70,9 +70,14 @@ links it from the Configuration screen.
   `pause.g`, `resume.g` and `cancel.g` macros run. They are refused before
   being sent when they make no sense in the current state.
 - Scene events come from two successive readings (the last answer before a
-  loss of connection counts). A print that ends from the paused or cancelling
-  state was cancelled; DSF's `lastFileCancelled` and `lastFileAborted` are
-  used when present; an emergency stop or a board restart aborts the print.
+  loss of connection counts, and so does the last one before a power loss,
+  `off`). DSF's `lastFileCancelled` and `lastFileAborted` tell how a print
+  ended; a standalone board keeps the print time of a completed print in
+  `job.lastDuration`, 0 for a stopped one. An emergency stop or a board
+  restart aborts the print.
+- A command reads the state first (the last read may be 5 s old), then waits
+  for the state it leads to: neither `rr_gcode` nor an asynchronous
+  `/machine/code` reports a refused code.
 - Only changed states are published (whole degrees, whole minutes), unchanged
   ones every 12 hours, and everything again when a device is added. The
   devices are published with `should_poll: false`: Gladys does not poll them.
@@ -86,8 +91,8 @@ links it from the Configuration screen.
 - No file upload, no print start, no temperature or G-code command, no
   webcam, no thumbnails.
 - The board is read, not pushed: a state shorter than 5 seconds may be
-  missed. In standalone mode, a print paused then cancelled within 5 seconds
-  may be reported as finished.
+  missed. A command is confirmed by the state it leads to,
+  awaited 5 seconds.
 - The integration keeps one of the 8 web sessions of a standalone board.
 
 ## Development
