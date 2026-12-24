@@ -1,67 +1,184 @@
-# Template de démonstration
+# Duet3D
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Suivez dans Gladys vos imprimantes 3D à carte **Duet** (RepRapFirmware 3) :
+état, progression, couche, températures de chaque buse, du plateau et du
+caisson, et déclencheurs de scène en fin d'impression ou sur arrêt d'urgence.
+Tout reste sur votre réseau local : Gladys parle directement à la carte, par
+la même API HTTP que son interface web (Duet Web Control).
 
-## Ce que vous obtenez
+**Développée sans le matériel : vos retours sont les bienvenus.**
+L'intégration a été construite à partir des sources de RepRapFirmware et de
+Duet Software Framework et de leur modèle objet, et testée contre un
+simulateur qui répond comme les deux modes de la carte. Elle n'a pas encore
+été essayée sur une vraie imprimante : dites-nous sur le forum Gladys comment
+elle se comporte chez vous.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## Prérequis
+
+- Gladys Assistant 5.1 ou plus récent.
+- Une imprimante à carte Duet sous **RepRapFirmware 3** (3.4 ou plus
+  conseillé) : Duet 2 WiFi ou Ethernet, Duet 3 Mini 5+, Duet 3 MB6HC ou
+  MB6XD, en mode **autonome** (la carte sert elle-même Duet Web Control) ou en
+  **mode SBC** (un Raspberry Pi sous Duet Software Framework).
+- La carte joignable depuis la machine Gladys (même réseau, ou routé). Si vous
+  ouvrez Duet Web Control dans un navigateur, l'intégration y accède aussi.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+1. Notez l'adresse que vous tapez dans votre navigateur pour ouvrir Duet Web
+   Control, par exemple `192.168.1.50`. Une adresse IP fixe (une réservation
+   DHCP dans votre box) évite de perdre l'imprimante plus tard.
+2. Dans Gladys, ouvrez l'onglet **Configuration** de l'intégration.
+3. Dans **Adresse de la Duet**, saisissez cette adresse (un port est accepté :
+   `192.168.1.50:8080`). Préférez une adresse IP : les noms `duet.local` ne
+   sont pas résolus dans le conteneur de l'intégration.
+4. **Mot de passe** : seulement si vous en avez défini un avec `M551` dans
+   `config.g` (ou dans DSF). Sinon, laissez-le vide.
+5. Une deuxième ou une troisième imprimante : remplissez **Imprimante 2** et
+   **Imprimante 3** de la même façon.
+6. **Autoriser pause, reprise et annulation** : désactivé par défaut.
+   Activez-le pour mettre en pause, reprendre ou annuler une impression depuis
+   le tableau de bord et les scènes.
+7. **Langue** fixe la langue des noms de fonctionnalités et des textes créés
+   par l'intégration (français par défaut). Les noms des fonctionnalités sont
+   fixés à l'ajout de l'appareil dans Gladys.
+8. Enregistrez. Le statut de l'écran Configuration passe à connecté après la
+   première réponse de la carte. **Tester la connexion** indique la carte, la
+   version du firmware et le mode trouvé.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Ajoutez ensuite l'imprimante depuis l'onglet **Découverte**. L'intégration
+trouve le mode toute seule (autonome ou SBC).
 
-## Actions
+## L'appareil imprimante
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Un appareil par imprimante, nommé d'après le nom de machine défini par `M550`
+(affiché en haut de Duet Web Control). L'intégration lit la carte toutes les
+5 secondes : une requête légère en mode autonome (seulement les valeurs qui
+changent souvent), qui garde aussi sa session web ouverte. Une carte qui ne
+répond pas est réessayée toutes les 30 secondes, et une réponse manquée est
+tolérée (une Duet 2 WiFi en perd une de temps en temps).
 
-## Scènes
+| Fonctionnalité         | Ce qu'elle affiche                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| État                   | Au repos, Occupée, Impression, Mise en pause, En pause, Reprise, Annulation, Simulation, Arrêt d'urgence, Hors tension, Imprimante injoignable, Mot de passe refusé |
+| Fichier                | Le fichier en cours d'impression (`benchy.gcode`), ou « Aucun fichier »                                                                                             |
+| Progression            | Pourcentage du fichier lu (0 sans impression)                                                                                                                       |
+| Temps écoulé           | En minutes                                                                                                                                                          |
+| Temps restant          | Estimé par le firmware, en minutes : d'abord l'estimation du trancheur, puis celles du filament et du fichier (0 sans impression)                                   |
+| Couche                 | La couche en cours d'impression                                                                                                                                     |
+| Buse, Plateau, Caisson | Températures, en degrés entiers. Une buse par outil (`Buse T0`, `Buse T1`… sur une imprimante à plusieurs outils) ; plateau et caisson s'ils sont configurés        |
+| … (consigne)           | La consigne que vise la chauffe (température active ou de veille), 0 quand elle est éteinte ; en lecture seule                                                      |
+| Pause, Reprise         | Boutons poussoirs, seulement si les commandes sont autorisées                                                                                                       |
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Il n'y a volontairement pas de bouton **annuler** sur l'appareil : un appui
+sans confirmation gâcherait une impression. L'annulation est proposée par le
+widget (avec confirmation) et par les scènes. Les températures et consignes
+sont en lecture seule, et l'intégration n'envoie **aucune commande de
+chauffe** : une chauffe ne peut jamais être allumée depuis Gladys, ni par
+HomeKit, Alexa ou Google. Ce sont des « températures d'appareil » pour Gladys,
+elles ne comptent donc jamais dans la température de la pièce.
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+Quand les commandes sont activées ou désactivées, ou qu'un outil, le plateau
+ou le caisson apparaît, Gladys propose de mettre à jour l'appareil dans
+l'onglet **Découverte**.
 
-## Tableau de bord
+## Widget du tableau de bord
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Ajoutez le widget **Imprimante 3D** à un tableau de bord et choisissez
+l'imprimante dans ses réglages. Il affiche :
+
+- la jauge de progression, le temps restant, les températures de la première
+  buse et du plateau (en direct) ;
+- l'état, le message qu'attend l'imprimante (une boîte de dialogue, `M117`),
+  le fichier, la couche (`12 / 48`), le temps écoulé, l'heure de fin prévue,
+  les consignes actives ;
+- si les commandes sont autorisées, les boutons utiles du moment : **Pause**
+  pendant une impression, **Reprendre** et **Annuler** (avec confirmation)
+  une fois en pause. RepRapFirmware n'annule qu'une impression en pause. Le
+  réglage **Afficher les boutons pause, reprise et annulation** les masque sur
+  un tableau de bord donné.
+
+## Déclencheurs de scène
+
+Dans la catégorie **Intégrations** de l'éditeur de scènes. Chacun peut être
+limité à une imprimante.
+
+- **Impression démarrée** — variables : nom de l'imprimante, fichier.
+- **Impression en pause** — depuis l'imprimante, Duet Web Control, un capteur
+  de filament ou Gladys. Variables : nom de l'imprimante, fichier, temps
+  écoulé, message de l'imprimante.
+- **Impression terminée** — variables : nom de l'imprimante, fichier, durée
+  d'impression (en texte, comme `1 h 05 min`, et en minutes).
+- **Impression annulée ou interrompue** — peut être limité à un motif :
+  annulée (par quelqu'un), interrompue (arrêt d'urgence, redémarrage de la
+  carte). Variables : nom de l'imprimante, fichier, durée d'impression, motif.
+- **Arrêt d'urgence ou défaut de chauffe** — la carte s'est arrêtée en urgence
+  (`M112`, bouton d'arrêt d'urgence), ou une chauffe est passée en défaut, en
+  impression ou non. Peut être limité à un motif. Variables : nom de
+  l'imprimante, fichier, motif, description (« Défaut de chauffe : Plateau »).
+
+Les variables se lisent dans les actions suivantes avec, par exemple,
+`{{triggerEvent.data.file}}` et `{{triggerEvent.data.duration}}`.
+
+## Actions de scène
+
+- **Mettre en pause, reprendre ou annuler une impression** — demande
+  **Autoriser pause, reprise et annulation**. Envoie `M25`, `M24` ou `M0`, les
+  codes de Duet Web Control : vos macros `pause.g`, `resume.g` et `cancel.g`
+  s'exécutent comme d'habitude. Renvoie **Appliquée** : false s'il n'y avait
+  rien à mettre en pause ou à reprendre (la scène continue). Seule une
+  impression en pause s'annule, et l'annulation est définitive.
+- **Lire l'état de l'imprimante** — renvoie une **Phrase** toute prête à
+  envoyer ou à dire (« Voron : Impression, benchy.gcode, 37 %, encore 1 h
+  05 min. »), et les valeurs à tester dans les actions suivantes : état
+  (`printing`, `paused`, `idle`…), état tel qu'affiché, fichier, progression,
+  temps restant en minutes.
+
+## Exemples de scènes
+
+- **Impression terminée → notification** : déclencheur Impression terminée,
+  action « Envoyer un message » :
+  `{{triggerEvent.data.file}} terminé en {{triggerEvent.data.duration}}`.
+- **Fin de filament → prévenir quelqu'un** : déclencheur Impression en pause,
+  action « Envoyer un message » :
+  `L'imprimante s'est mise en pause : {{triggerEvent.data.message}}`.
+- **Défaut de chauffe → couper le courant** : déclencheur Arrêt d'urgence ou
+  défaut de chauffe, puis éteindre la prise connectée de l'imprimante.
+- **Où en est mon impression ?** : une action « Lire l'état de l'imprimante »,
+  puis « Envoyer un message » avec sa phrase, sur un bouton ou toutes les
+  heures pendant une impression.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **La Duet ne répond pas** : ouvrez Duet Web Control depuis un navigateur du
+  même réseau, avec la même adresse. Préférez une adresse IP à un nom
+  `.local`.
+- **Mot de passe refusé** : c'est celui de `M551` dans `config.g` (mode
+  autonome) ou celui de DSF (mode SBC). Sans `M551`, laissez le champ vide.
+- **Plus de session HTTP libre** : une carte autonome accepte 8 sessions web à
+  la fois. Fermez les onglets Duet Web Control restés ouverts sur d'autres
+  appareils.
+- **Aucune Duet sous RepRapFirmware 3 à cette adresse** : RepRapFirmware 2
+  n'a pas de modèle objet et n'est pas pris en charge ; vérifiez l'adresse.
+- **Les valeurs bougent lentement** : la carte est lue toutes les 5 secondes ;
+  un état plus court peut passer inaperçu.
+- Logs : dans la page de l'intégration de Gladys, ou `docker logs` sur l'hôte.
+  `LOG_LEVEL=debug` montre le détail. Le mot de passe n'apparaît jamais dans
+  les logs. Une carte qui journalise ses événements (`M929`) écrit une ligne
+  quand l'intégration se connecte : au démarrage, et après une période où la
+  carte était injoignable.
+
+## Limites
+
+- Jusqu'à trois imprimantes.
+- Pas d'envoi de fichier, pas de lancement d'impression depuis Gladys, pas de
+  commande de température ni de G-code, pas de webcam, pas de vignettes.
+- Avec plusieurs chauffes sur un même outil, la première est affichée.
+- En mode autonome, le firmware ne dit pas comment une impression s'est
+  terminée : elle est « annulée » quand elle quitte l'état en pause sans
+  reprendre. Une impression mise en pause puis annulée en moins de 5 secondes
+  peut apparaître comme terminée (le mode SBC le dit directement).
+- Une session de la carte reste occupée tant que l'intégration tourne (8 au
+  plus en mode autonome).
+- Développée sans le matériel : vos retours sont les bienvenus.
+- Non affiliée à Duet3D Ltd. Duet et Duet3D sont des marques de Duet3D Ltd.

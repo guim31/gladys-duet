@@ -31,16 +31,22 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+index.js                          SDK wiring only (src/app.js registers the handlers before connect())
+src/app.js                        every SDK handler, wired to the hub (the tests use the same wiring)
+src/hub.js                        printers, devices, states, connection status, scene events, commands
+src/printer.js                    one printer: 5 s reading loop, print events, pause/resume/cancel
+src/devices.js                    printer -> Gladys device, snapshot -> feature states
+src/duet/client.js                HTTP client: mode detection, sessions, object model, G-codes
+src/duet/model.js                 object model -> snapshot, capabilities, print events
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/widgets.js                    "3D printer" dashboard widget (manifest `widgets`)
+src/texts.js                      every text, in four languages; ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+src/store.js, src/problems.js     /data/duet-state.json; one log line per failure and recovery
+gladys-assistant-integration.json manifest: name, config_schema, actions, triggers, widget...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (same sections)
+test/                             node --test, against the SDK's fake Gladys and simulated Duets
+test/helpers/fakeDuet.js          the simulated Duet (standalone and SBC); tools/simulator.js on the network
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +265,32 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Duet (RepRapFirmware 3)
+
+Faits lus dans les sources de RepRapFirmware 3.5 (`HttpResponder.cpp`, tables du modèle objet) et de DSF
+(`DuetWebServer`), sans matériel : à confirmer sur une vraie carte.
+
+- **Deux modes, détectés seuls.** Autonome : `rr_connect?password=…&sessionKey=yes` → `{ err, sessionKey,
+sessionTimeout }` (`err` 1 mot de passe refusé, 2 plus de session libre, 8 au plus). Sans `sessionKey=yes`
+  (ou firmware ancien), la session est liée à l'adresse IP. SBC : `/machine/connect` (403 si refusé),
+  `/machine/status` (alias de `/machine/model` en 3.5+), `POST /machine/code`. Un DSF récent **émule** `rr_connect`
+  (`isEmulated: true`, sans clé de session) : on passe alors par l'API native. Un DSF ancien sert la page de DWC
+  (HTTP 200, HTML) sur toute adresse inconnue : une réponse non JSON à `rr_connect` mène aussi au mode SBC.
+- **Session de 8 s.** Sans requête pendant 8 s, la session expire (401) ; chaque nouvelle connexion écrit une
+  ligne `HTTP client … login succeeded` dans le journal d'événements de la carte (`M929`). D'où la lecture toutes
+  les 5 s, même au repos, et une reconnexion transparente unique sur 401.
+- **Lecture légère.** `rr_model?flags=d99fn` ne renvoie que les champs marqués `live` (statut, températures,
+  `job.filePosition`, `duration`, `layer`, `timesLeft`…) et les compteurs `seqs` ; un compteur qui bouge →
+  `rr_model?key=<clé>&flags=d99n`. `job.file` (nom, taille, couches), `heat.bedHeaters`, `tools[].heaters`,
+  `state.messageBox`, `network.name` ne sont pas `live`. Une carte à court de tampons répond 501 : passager.
+- **Fin d'impression.** RRF autonome ne dit pas comment un fichier s'est terminé (`lastFileCancelled` /
+  `lastFileAborted` n'existent que dans DSF). RRF refuse `M0` hors pause (« Pause the print before attempting to
+  cancel it ») : une impression qui quitte l'état `paused`/`cancelling` vers le repos a été annulée.
+  `halted` ou un `upTime` qui recule (redémarrage) = interrompue.
+- **Commandes** : `M25` pause (`pause.g`), `M24` reprise (`resume.g`), `M0` annulation d'une impression en pause
+  (`cancel.g`, sinon `stop.g`). En SBC, `POST /machine/code?async=true` (sinon la requête attend la fin de
+  `pause.g`). Désactivées par défaut (`allow_control`) ; jamais de chauffe.
+- **Progression** = `job.filePosition / job.file.size` (comme DWC) ; temps restant = `timesLeft.slicer`, sinon
+  `filament`, sinon `file`. La consigne d'une chauffe dépend de son état : `active` → `active`, `standby` →
+  `standby`, sinon 0.

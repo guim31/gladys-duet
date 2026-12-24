@@ -1,177 +1,912 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Duet3D",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Follow your Duet 3D printers (RepRapFirmware) locally: state, progress, temperatures, alerts.",
+    "fr": "Suivez vos imprimantes 3D Duet (RepRapFirmware) en local : état, progression, températures, alertes.",
+    "de": "Verfolge deine Duet-3D-Drucker (RepRapFirmware) lokal: Status, Fortschritt, Temperaturen, Alarme.",
+    "es": "Siga sus impresoras 3D Duet (RepRapFirmware) en local: estado, progreso, temperaturas, alertas."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-duet:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-duet/main/cover.png",
+  "categories": ["appliances"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connect your Duet printers",
+        "fr": "Connecter vos imprimantes Duet",
+        "de": "Verbinde deine Duet-Drucker",
+        "es": "Conecte sus impresoras Duet"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "For printers with a Duet board running RepRapFirmware 3 (Duet 2, Duet 3, Duet 3 Mini), standalone or with a Raspberry Pi (SBC mode). Enter the address of its web interface. Up to three printers. Everything stays on your network.",
+        "fr": "Pour les imprimantes à carte Duet sous RepRapFirmware 3 (Duet 2, Duet 3, Duet 3 Mini), en mode autonome ou avec un Raspberry Pi (mode SBC). Saisissez l'adresse de son interface web. Jusqu'à trois imprimantes. Tout reste sur votre réseau.",
+        "de": "Für Drucker mit einer Duet-Platine unter RepRapFirmware 3 (Duet 2, Duet 3, Duet 3 Mini), eigenständig oder mit einem Raspberry Pi (SBC-Modus). Gib die Adresse ihrer Weboberfläche ein. Bis zu drei Drucker. Alles bleibt in deinem Netzwerk.",
+        "es": "Para impresoras con placa Duet bajo RepRapFirmware 3 (Duet 2, Duet 3, Duet 3 Mini), en modo autónomo o con una Raspberry Pi (modo SBC). Introduzca la dirección de su interfaz web. Hasta tres impresoras. Todo se queda en su red."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://docs.duet3d.com/",
+          "label": {
+            "en": "Duet3D documentation",
+            "fr": "Documentation Duet3D",
+            "de": "Duet3D-Dokumentation",
+            "es": "Documentación de Duet3D"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "url_1",
+      "type": "string",
+      "label": {
+        "en": "Duet address",
+        "fr": "Adresse de la Duet",
+        "de": "Adresse der Duet",
+        "es": "Dirección de la Duet"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "placeholder": {
+        "en": "e.g. 192.168.1.50",
+        "fr": "ex. 192.168.1.50",
+        "de": "z. B. 192.168.1.50",
+        "es": "p. ej. 192.168.1.50"
+      },
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "default": "",
+      "description": {
+        "en": "The IP address or name of the Duet, as in your browser for its web interface (192.168.1.50, duet.local). A port is allowed.",
+        "fr": "L'adresse IP ou le nom de la Duet, comme dans votre navigateur pour son interface web (192.168.1.50, duet.local). Un port est accepté.",
+        "de": "Die IP-Adresse oder der Name der Duet, wie im Browser für ihre Weboberfläche (192.168.1.50, duet.local). Ein Port ist erlaubt.",
+        "es": "La dirección IP o el nombre de la Duet, como en su navegador para su interfaz web (192.168.1.50, duet.local). Se admite un puerto."
+      }
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password_1",
+      "type": "secret",
+      "label": {
+        "en": "Password (optional)",
+        "fr": "Mot de passe (facultatif)",
+        "de": "Passwort (optional)",
+        "es": "Contraseña (opcional)"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": false,
+      "description": {
+        "en": "Only if you set one with M551. Leave empty otherwise.",
+        "fr": "Seulement si vous en avez défini un avec M551. Sinon, laissez vide.",
+        "de": "Nur wenn du eines mit M551 gesetzt hast. Sonst leer lassen.",
+        "es": "Solo si ha definido una con M551. Si no, déjela vacía."
+      }
     },
     {
-      "key": "unit",
+      "key": "section_2",
+      "type": "section",
+      "label": {
+        "en": "Printer 2 (optional)",
+        "fr": "Imprimante 2 (facultative)",
+        "de": "Drucker 2 (optional)",
+        "es": "Impresora 2 (opcional)"
+      }
+    },
+    {
+      "key": "url_2",
+      "type": "string",
+      "label": {
+        "en": "Duet address",
+        "fr": "Adresse de la Duet",
+        "de": "Adresse der Duet",
+        "es": "Dirección de la Duet"
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.50",
+        "fr": "ex. 192.168.1.50",
+        "de": "z. B. 192.168.1.50",
+        "es": "p. ej. 192.168.1.50"
+      },
+      "required": false,
+      "default": "",
+      "description": {
+        "en": "The IP address or name of the Duet, as in your browser for its web interface (192.168.1.50, duet.local). A port is allowed.",
+        "fr": "L'adresse IP ou le nom de la Duet, comme dans votre navigateur pour son interface web (192.168.1.50, duet.local). Un port est accepté.",
+        "de": "Die IP-Adresse oder der Name der Duet, wie im Browser für ihre Weboberfläche (192.168.1.50, duet.local). Ein Port ist erlaubt.",
+        "es": "La dirección IP o el nombre de la Duet, como en su navegador para su interfaz web (192.168.1.50, duet.local). Se admite un puerto."
+      }
+    },
+    {
+      "key": "password_2",
+      "type": "secret",
+      "label": {
+        "en": "Password (optional)",
+        "fr": "Mot de passe (facultatif)",
+        "de": "Passwort (optional)",
+        "es": "Contraseña (opcional)"
+      },
+      "required": false,
+      "description": {
+        "en": "Only if you set one with M551. Leave empty otherwise.",
+        "fr": "Seulement si vous en avez défini un avec M551. Sinon, laissez vide.",
+        "de": "Nur wenn du eines mit M551 gesetzt hast. Sonst leer lassen.",
+        "es": "Solo si ha definido una con M551. Si no, déjela vacía."
+      }
+    },
+    {
+      "key": "section_3",
+      "type": "section",
+      "label": {
+        "en": "Printer 3 (optional)",
+        "fr": "Imprimante 3 (facultative)",
+        "de": "Drucker 3 (optional)",
+        "es": "Impresora 3 (opcional)"
+      }
+    },
+    {
+      "key": "url_3",
+      "type": "string",
+      "label": {
+        "en": "Duet address",
+        "fr": "Adresse de la Duet",
+        "de": "Adresse der Duet",
+        "es": "Dirección de la Duet"
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.50",
+        "fr": "ex. 192.168.1.50",
+        "de": "z. B. 192.168.1.50",
+        "es": "p. ej. 192.168.1.50"
+      },
+      "required": false,
+      "default": "",
+      "description": {
+        "en": "The IP address or name of the Duet, as in your browser for its web interface (192.168.1.50, duet.local). A port is allowed.",
+        "fr": "L'adresse IP ou le nom de la Duet, comme dans votre navigateur pour son interface web (192.168.1.50, duet.local). Un port est accepté.",
+        "de": "Die IP-Adresse oder der Name der Duet, wie im Browser für ihre Weboberfläche (192.168.1.50, duet.local). Ein Port ist erlaubt.",
+        "es": "La dirección IP o el nombre de la Duet, como en su navegador para su interfaz web (192.168.1.50, duet.local). Se admite un puerto."
+      }
+    },
+    {
+      "key": "password_3",
+      "type": "secret",
+      "label": {
+        "en": "Password (optional)",
+        "fr": "Mot de passe (facultatif)",
+        "de": "Passwort (optional)",
+        "es": "Contraseña (opcional)"
+      },
+      "required": false,
+      "description": {
+        "en": "Only if you set one with M551. Leave empty otherwise.",
+        "fr": "Seulement si vous en avez défini un avec M551. Sinon, laissez vide.",
+        "de": "Nur wenn du eines mit M551 gesetzt hast. Sonst leer lassen.",
+        "es": "Solo si ha definido una con M551. Si no, déjela vacía."
+      }
+    },
+    {
+      "key": "section_options",
+      "type": "section",
+      "label": {
+        "en": "Options",
+        "fr": "Options",
+        "de": "Optionen",
+        "es": "Opciones"
+      },
+      "description": {
+        "en": "Commands let Gladys pause, resume and cancel a print (dashboard, scenes). Off by default. Gladys never heats anything. The language sets the names and texts the integration creates (feature names are set when a device is added).",
+        "fr": "Les commandes permettent à Gladys de mettre en pause, reprendre et annuler une impression (tableau de bord, scènes). Désactivées par défaut. Gladys ne chauffe jamais rien. La langue fixe les noms et textes créés par l'intégration (les noms des fonctionnalités sont fixés à l'ajout de l'appareil).",
+        "de": "Mit Befehlen kann Gladys einen Druck pausieren, fortsetzen und abbrechen (Dashboard, Szenen). Standardmäßig aus. Gladys heizt nie etwas. Die Sprache bestimmt die Namen und Texte der Integration (Funktionsnamen werden beim Hinzufügen des Geräts festgelegt).",
+        "es": "Los comandos permiten a Gladys pausar, reanudar y cancelar una impresión (panel, escenas). Desactivados por defecto. Gladys nunca calienta nada. El idioma fija los nombres y textos que crea la integración (los nombres de las funciones se fijan al añadir el dispositivo)."
+      }
+    },
+    {
+      "key": "allow_control",
+      "type": "boolean",
+      "label": {
+        "en": "Allow pause, resume and cancel",
+        "fr": "Autoriser pause, reprise et annulation",
+        "de": "Pausieren, Fortsetzen und Abbrechen erlauben",
+        "es": "Permitir pausar, reanudar y cancelar"
+      },
+      "required": false,
+      "default": false
+    },
+    {
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "label": {
+        "en": "Language",
+        "fr": "Langue",
+        "de": "Sprache",
+        "es": "Idioma"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "print_started",
+      "label": {
+        "en": "Print started",
+        "fr": "Impression démarrée",
+        "de": "Druck gestartet",
+        "es": "Impresión iniciada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A print job started on the printer.",
+        "fr": "Une impression a démarré sur l'imprimante.",
+        "de": "Ein Druckauftrag wurde auf dem Drucker gestartet.",
+        "es": "Se ha iniciado una impresión en la impresora."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Printer",
+            "fr": "Imprimante",
+            "de": "Drucker",
+            "es": "Impresora"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "printer",
+          "type": "string",
+          "label": {
+            "en": "Printer name",
+            "fr": "Nom de l'imprimante",
+            "de": "Druckername",
+            "es": "Nombre de la impresora"
+          }
         },
         {
-          "key": "target",
+          "key": "file",
+          "type": "string",
+          "label": {
+            "en": "File",
+            "fr": "Fichier",
+            "de": "Datei",
+            "es": "Archivo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "print_paused",
+      "label": {
+        "en": "Print paused",
+        "fr": "Impression en pause",
+        "de": "Druck pausiert",
+        "es": "Impresión en pausa"
+      },
+      "description": {
+        "en": "The print paused: from the printer, its web interface, a filament sensor or Gladys.",
+        "fr": "L'impression s'est mise en pause : depuis l'imprimante, son interface web, un capteur de filament ou Gladys.",
+        "de": "Der Druck wurde pausiert: am Drucker, in seiner Weboberfläche, durch einen Filamentsensor oder Gladys.",
+        "es": "La impresión se ha pausado: desde la impresora, su interfaz web, un sensor de filamento o Gladys."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Printer",
+            "fr": "Imprimante",
+            "de": "Drucker",
+            "es": "Impresora"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "printer",
+          "type": "string",
+          "label": {
+            "en": "Printer name",
+            "fr": "Nom de l'imprimante",
+            "de": "Druckername",
+            "es": "Nombre de la impresora"
+          }
+        },
+        {
+          "key": "file",
+          "type": "string",
+          "label": {
+            "en": "File",
+            "fr": "Fichier",
+            "de": "Datei",
+            "es": "Archivo"
+          }
+        },
+        {
+          "key": "duration",
+          "type": "string",
+          "label": {
+            "en": "Elapsed time",
+            "fr": "Temps écoulé",
+            "de": "Verstrichene Zeit",
+            "es": "Tiempo transcurrido"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Elapsed time (minutes)",
+            "fr": "Temps écoulé (minutes)",
+            "de": "Verstrichene Zeit (Minuten)",
+            "es": "Tiempo transcurrido (minutos)"
+          }
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Printer message",
+            "fr": "Message de l'imprimante",
+            "de": "Druckermeldung",
+            "es": "Mensaje de la impresora"
+          }
+        }
+      ]
+    },
+    {
+      "key": "print_done",
+      "label": {
+        "en": "Print finished",
+        "fr": "Impression terminée",
+        "de": "Druck fertig",
+        "es": "Impresión terminada"
+      },
+      "description": {
+        "en": "A print job finished successfully.",
+        "fr": "Une impression s'est terminée normalement.",
+        "de": "Ein Druckauftrag wurde erfolgreich beendet.",
+        "es": "Una impresión ha terminado correctamente."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Printer",
+            "fr": "Imprimante",
+            "de": "Drucker",
+            "es": "Impresora"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "printer",
+          "type": "string",
+          "label": {
+            "en": "Printer name",
+            "fr": "Nom de l'imprimante",
+            "de": "Druckername",
+            "es": "Nombre de la impresora"
+          }
+        },
+        {
+          "key": "file",
+          "type": "string",
+          "label": {
+            "en": "File",
+            "fr": "Fichier",
+            "de": "Datei",
+            "es": "Archivo"
+          }
+        },
+        {
+          "key": "duration",
+          "type": "string",
+          "label": {
+            "en": "Print time",
+            "fr": "Durée d'impression",
+            "de": "Druckdauer",
+            "es": "Tiempo de impresión"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Print time (minutes)",
+            "fr": "Durée d'impression (minutes)",
+            "de": "Druckdauer (Minuten)",
+            "es": "Tiempo de impresión (minutos)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "print_failed",
+      "label": {
+        "en": "Print cancelled or aborted",
+        "fr": "Impression annulée ou interrompue",
+        "de": "Druck abgebrochen",
+        "es": "Impresión cancelada o interrumpida"
+      },
+      "description": {
+        "en": "A print stopped before its end: cancelled by someone, or aborted (emergency stop, restart of the board).",
+        "fr": "Une impression s'est arrêtée avant la fin : annulée par quelqu'un, ou interrompue (arrêt d'urgence, redémarrage de la carte).",
+        "de": "Ein Druck endete vorzeitig: von jemandem abgebrochen oder unterbrochen (Notstopp, Neustart der Platine).",
+        "es": "Una impresión se detuvo antes del final: cancelada por alguien o interrumpida (parada de emergencia, reinicio de la placa)."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Printer",
+            "fr": "Imprimante",
+            "de": "Drucker",
+            "es": "Impresora"
+          }
+        },
+        {
+          "key": "reason",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Reason",
+            "fr": "Motif",
+            "de": "Grund",
+            "es": "Motivo"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "cancelled",
+              "label": {
+                "en": "Cancelled",
+                "fr": "Annulée",
+                "de": "Abgebrochen",
+                "es": "Cancelada"
+              }
+            },
+            {
+              "value": "aborted",
+              "label": {
+                "en": "Aborted",
+                "fr": "Interrompue",
+                "de": "Unterbrochen",
+                "es": "Interrumpida"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "printer",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Printer name",
+            "fr": "Nom de l'imprimante",
+            "de": "Druckername",
+            "es": "Nombre de la impresora"
+          }
+        },
+        {
+          "key": "file",
+          "type": "string",
+          "label": {
+            "en": "File",
+            "fr": "Fichier",
+            "de": "Datei",
+            "es": "Archivo"
+          }
+        },
+        {
+          "key": "duration",
+          "type": "string",
+          "label": {
+            "en": "Print time",
+            "fr": "Durée d'impression",
+            "de": "Druckdauer",
+            "es": "Tiempo de impresión"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Print time (minutes)",
+            "fr": "Durée d'impression (minutes)",
+            "de": "Druckdauer (Minuten)",
+            "es": "Tiempo de impresión (minutos)"
+          }
+        },
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason (cancelled or aborted)",
+            "fr": "Motif (cancelled ou aborted)",
+            "de": "Grund (cancelled oder aborted)",
+            "es": "Motivo (cancelled o aborted)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "printer_error",
+      "label": {
+        "en": "Emergency stop or heater fault",
+        "fr": "Arrêt d'urgence ou défaut de chauffe",
+        "de": "Notstopp oder Heizungsfehler",
+        "es": "Parada de emergencia o fallo de calentador"
+      },
+      "description": {
+        "en": "The printer halted (emergency stop), or a heater went into fault, during a print or not.",
+        "fr": "L'imprimante s'est arrêtée en urgence, ou une chauffe est passée en défaut, en impression ou non.",
+        "de": "Der Drucker hat einen Notstopp ausgeführt oder eine Heizung meldet einen Fehler, beim Drucken oder nicht.",
+        "es": "La impresora hizo una parada de emergencia o un calentador entró en fallo, imprimiendo o no."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Printer",
+            "fr": "Imprimante",
+            "de": "Drucker",
+            "es": "Impresora"
+          }
+        },
+        {
+          "key": "reason",
+          "type": "multi_select",
+          "label": {
+            "en": "Reason",
+            "fr": "Motif",
+            "de": "Grund",
+            "es": "Motivo"
+          },
+          "options": [
+            {
+              "value": "emergency_stop",
+              "label": {
+                "en": "Emergency stop",
+                "fr": "Arrêt d'urgence",
+                "de": "Notstopp",
+                "es": "Parada de emergencia"
+              }
+            },
+            {
+              "value": "heater_fault",
+              "label": {
+                "en": "Heater fault",
+                "fr": "Défaut de chauffe",
+                "de": "Heizungsfehler",
+                "es": "Fallo de calentador"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "printer",
+          "type": "string",
+          "label": {
+            "en": "Printer name",
+            "fr": "Nom de l'imprimante",
+            "de": "Druckername",
+            "es": "Nombre de la impresora"
+          }
+        },
+        {
+          "key": "file",
+          "type": "string",
+          "label": {
+            "en": "File",
+            "fr": "Fichier",
+            "de": "Datei",
+            "es": "Archivo"
+          }
+        },
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason (emergency_stop or heater_fault)",
+            "fr": "Motif (emergency_stop ou heater_fault)",
+            "de": "Grund (emergency_stop oder heater_fault)",
+            "es": "Motivo (emergency_stop o heater_fault)"
+          }
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Description",
+            "fr": "Description",
+            "de": "Beschreibung",
+            "es": "Descripción"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "control_print",
+      "label": {
+        "en": "Pause, resume or cancel a print",
+        "fr": "Mettre en pause, reprendre ou annuler une impression",
+        "de": "Druck pausieren, fortsetzen oder abbrechen",
+        "es": "Pausar, reanudar o cancelar una impresión"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Needs the commands option. Applied: false when there is nothing to pause or resume. Only a paused print can be cancelled.",
+        "fr": "Demande l'option des commandes. Appliquée : false s'il n'y a rien à mettre en pause ou à reprendre. Seule une impression en pause s'annule.",
+        "de": "Braucht die Befehlsoption. Angewendet: false, wenn nichts zu pausieren oder fortzusetzen ist. Nur ein pausierter Druck lässt sich abbrechen.",
+        "es": "Requiere la opción de comandos. Aplicado: false si no hay nada que pausar o reanudar. Solo se cancela una impresión en pausa."
+      },
+      "timeout_seconds": 20,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Printer",
+            "fr": "Imprimante",
+            "de": "Drucker",
+            "es": "Impresora"
+          },
+          "required": true
+        },
+        {
+          "key": "command",
+          "type": "select",
+          "label": {
+            "en": "Command",
+            "fr": "Commande",
+            "de": "Befehl",
+            "es": "Comando"
+          },
+          "required": true,
+          "default": "pause",
+          "options": [
+            {
+              "value": "pause",
+              "label": {
+                "en": "Pause",
+                "fr": "Pause",
+                "de": "Pausieren",
+                "es": "Pausar"
+              }
+            },
+            {
+              "value": "resume",
+              "label": {
+                "en": "Resume",
+                "fr": "Reprise",
+                "de": "Fortsetzen",
+                "es": "Reanudar"
+              }
+            },
+            {
+              "value": "cancel",
+              "label": {
+                "en": "Cancel the paused print (final)",
+                "fr": "Annuler l'impression en pause (définitif)",
+                "de": "Pausierten Druck abbrechen (endgültig)",
+                "es": "Cancelar la impresión en pausa (definitivo)"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "key": "applied",
+          "type": "boolean",
+          "label": {
+            "en": "Applied",
+            "fr": "Appliquée",
+            "de": "Angewendet",
+            "es": "Aplicado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_status",
+      "label": {
+        "en": "Read the printer state",
+        "fr": "Lire l'état de l'imprimante",
+        "de": "Druckerstatus lesen",
+        "es": "Leer el estado de la impresora"
+      },
+      "description": {
+        "en": "A sentence to send or say (\"Duet: Printing, benchy.gcode, 37 %, 1 h 05 min left.\"), and each value apart.",
+        "fr": "Une phrase à envoyer ou à dire (« Duet : Impression, benchy.gcode, 37 %, encore 1 h 05 min. »), et chaque valeur à part.",
+        "de": "Ein Satz zum Senden oder Vorlesen („Duet: Druckt, benchy.gcode, 37 %, noch 1 Std. 05 Min.“) und jeder Wert einzeln.",
+        "es": "Una frase para enviar o decir («Duet: Imprimiendo, benchy.gcode, 37 %, quedan 1 h 05 min.») y cada valor por separado."
+      },
+      "timeout_seconds": 10,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Printer",
+            "fr": "Imprimante",
+            "de": "Drucker",
+            "es": "Impresora"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "sentence",
+          "type": "string",
+          "label": {
+            "en": "Sentence",
+            "fr": "Phrase",
+            "de": "Satz",
+            "es": "Frase"
+          }
+        },
+        {
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "State (printing, paused, idle…)",
+            "fr": "État (printing, paused, idle…)",
+            "de": "Status (printing, paused, idle…)",
+            "es": "Estado (printing, paused, idle…)"
+          }
+        },
+        {
+          "key": "state_label",
+          "type": "string",
+          "label": {
+            "en": "State, as shown",
+            "fr": "État, tel qu'affiché",
+            "de": "Status, wie angezeigt",
+            "es": "Estado, tal como se muestra"
+          }
+        },
+        {
+          "key": "file",
+          "type": "string",
+          "label": {
+            "en": "File",
+            "fr": "Fichier",
+            "de": "Datei",
+            "es": "Archivo"
+          }
+        },
+        {
+          "key": "progress",
+          "type": "number",
+          "label": {
+            "en": "Progress (%)",
+            "fr": "Progression (%)",
+            "de": "Fortschritt (%)",
+            "es": "Progreso (%)"
+          }
+        },
+        {
+          "key": "time_left_minutes",
+          "type": "number",
+          "label": {
+            "en": "Time left (minutes)",
+            "fr": "Temps restant (minutes)",
+            "de": "Restzeit (Minuten)",
+            "es": "Tiempo restante (minutos)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "printer",
+      "label": {
+        "en": "3D printer",
+        "fr": "Imprimante 3D",
+        "de": "3D-Drucker",
+        "es": "Impresora 3D"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Progress, time left, layer, temperatures, and pause, resume or cancel if allowed.",
+        "fr": "Progression, temps restant, couche, températures, et pause, reprise ou annulation si autorisées.",
+        "de": "Fortschritt, Restzeit, Schicht, Temperaturen, Pause, Fortsetzen, Abbruch wenn erlaubt.",
+        "es": "Progreso, tiempo restante, capa, temperaturas y pausa, reanudación o cancelación si se permiten."
+      },
+      "icon": "printer",
+      "action_timeout_seconds": 20,
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Printer",
+            "fr": "Imprimante",
+            "de": "Drucker",
+            "es": "Impresora"
+          },
+          "required": true
+        },
+        {
+          "key": "show_buttons",
+          "type": "boolean",
+          "label": {
+            "en": "Show the pause, resume and cancel buttons",
+            "fr": "Afficher les boutons pause, reprise et annulation",
+            "de": "Tasten für Pause, Fortsetzen und Abbruch zeigen",
+            "es": "Mostrar los botones de pausa, reanudación y cancelación"
+          },
+          "default": true
+        }
+      ]
     }
   ]
 }

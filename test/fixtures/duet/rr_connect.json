@@ -1,0 +1,7 @@
+{
+  "err": 0,
+  "sessionTimeout": 8000,
+  "boardType": "duet5lcwifi",
+  "apiLevel": 1,
+  "sessionKey": 3141592653
+}
