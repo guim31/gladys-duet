@@ -1,0 +1,150 @@
+{
+  "boards": [
+    {
+      "bootloaderFileName": "Duet3_SDiap32_Mini5plus.bin",
+      "canAddress": 0,
+      "directDisplay": null,
+      "firmwareDate": "2024-11-25",
+      "firmwareFileName": "Duet3Firmware_Mini5plus.uf2",
+      "firmwareName": "RepRapFirmware for Duet 3 Mini 5+",
+      "firmwareVersion": "3.5.4",
+      "iapFileNameSD": "Duet3_SDiap32_Mini5plus.bin",
+      "maxHeaters": 64,
+      "maxMotors": 7,
+      "mcuTemp": { "current": 38.6, "max": 39.1, "min": 33.2 },
+      "name": "Duet 3 Mini 5+ WiFi",
+      "shortName": "Mini5plus",
+      "state": "running",
+      "supportsDirectDisplay": true,
+      "uniqueId": "08DLM-956BA-NA3TJ-6J9F0-3SN6L-TEST1",
+      "vIn": { "current": 24.1, "max": 24.3, "min": 23.9 },
+      "wifiFirmwareFileName": "DuetWiFiServer_32S3.bin"
+    }
+  ],
+  "heat": {
+    "bedHeaters": [0, -1, -1, -1],
+    "chamberHeaters": [-1, -1, -1, -1],
+    "coldExtrudeTemperature": 160,
+    "coldRetractTemperature": 90,
+    "heaters": [
+      {
+        "active": 0,
+        "avgPwm": 0,
+        "current": 21.37,
+        "max": 120,
+        "maxBadReadings": 3,
+        "maxHeatingFaultTime": 5,
+        "maxTempExcursion": 15,
+        "min": -10,
+        "sensor": 0,
+        "standby": 0,
+        "state": "off"
+      },
+      {
+        "active": 0,
+        "avgPwm": 0,
+        "current": 22.04,
+        "max": 285,
+        "maxBadReadings": 3,
+        "maxHeatingFaultTime": 5,
+        "maxTempExcursion": 15,
+        "min": -10,
+        "sensor": 1,
+        "standby": 0,
+        "state": "off"
+      }
+    ]
+  },
+  "job": {
+    "build": null,
+    "duration": null,
+    "file": {
+      "filament": [],
+      "fileName": null,
+      "generatedBy": null,
+      "height": 0,
+      "lastModified": null,
+      "layerHeight": 0,
+      "numLayers": 0,
+      "printTime": null,
+      "simulatedTime": null,
+      "size": 0,
+      "thumbnails": []
+    },
+    "filePosition": 0,
+    "lastDuration": 0,
+    "lastFileName": null,
+    "lastWarmUpDuration": null,
+    "layer": null,
+    "layerTime": null,
+    "pauseDuration": null,
+    "rawExtrusion": null,
+    "timesLeft": { "filament": null, "file": null, "slicer": null },
+    "warmUpDuration": null
+  },
+  "network": {
+    "corsSite": null,
+    "hostname": "voron-mini",
+    "interfaces": [
+      {
+        "actualIP": "192.0.2.50",
+        "firmwareVersion": "2.1.0",
+        "gateway": "192.0.2.1",
+        "mac": "02:00:00:00:00:50",
+        "numReconnects": 0,
+        "signal": -54,
+        "speed": null,
+        "state": "active",
+        "subnet": "255.255.255.0",
+        "type": "wifi"
+      }
+    ],
+    "name": "Voron Mini"
+  },
+  "state": {
+    "atxPower": null,
+    "beep": null,
+    "currentTool": 0,
+    "deferredPowerDown": null,
+    "displayMessage": "",
+    "gpOut": [],
+    "laserPwm": null,
+    "logFile": null,
+    "logLevel": "warn",
+    "machineMode": "FFF",
+    "macroRestarted": false,
+    "messageBox": null,
+    "msUpTime": 512,
+    "nextTool": 0,
+    "powerFailScript": "",
+    "previousTool": -1,
+    "restorePoints": [],
+    "startupError": null,
+    "status": "idle",
+    "thisInput": 2,
+    "time": "2026-12-20T10:12:31",
+    "upTime": 3712
+  },
+  "tools": [
+    {
+      "active": [0],
+      "axes": [[0], [1]],
+      "extruders": [0],
+      "fans": [0],
+      "feedForward": [0],
+      "filamentExtruder": 0,
+      "heaters": [1],
+      "isRetracted": false,
+      "mix": [1],
+      "name": "",
+      "number": 0,
+      "offsets": [0, 0, 0],
+      "offsetsProbed": 0,
+      "retraction": { "extraRestart": 0, "length": 0.8, "speed": 40, "zHop": 0 },
+      "spindle": -1,
+      "spindleRpm": 0,
+      "standby": [0],
+      "state": "active"
+    }
+  ]
+}

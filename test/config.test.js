@@ -1,33 +1,37 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeConfig, DEFAULT_CONFIG } from '../src/config.js';
+import { normalizeConfig, normalizeUrl } from '../src/config.js';
 
-test('normalizeConfig returns the defaults when called with no argument', () => {
-  assert.deepEqual(normalizeConfig(), DEFAULT_CONFIG);
+test('addresses: bare IP, port, host name, web interface page, full URL; credentials refused', () => {
+  assert.equal(normalizeUrl('192.0.2.50'), 'http://192.0.2.50');
+  assert.equal(normalizeUrl(' 192.0.2.50:8080/ '), 'http://192.0.2.50:8080');
+  assert.equal(normalizeUrl('duet.local'), 'http://duet.local');
+  assert.equal(normalizeUrl('http://192.0.2.50/#/Job/Status'), 'http://192.0.2.50');
+  assert.equal(normalizeUrl('https://example.org/duet/'), 'https://example.org/duet');
+  assert.equal(normalizeUrl('http://user:secret@192.0.2.50'), null);
+  assert.equal(normalizeUrl('ftp://192.0.2.50'), null);
+  assert.equal(normalizeUrl(''), null);
+  assert.equal(normalizeUrl(42), null);
 });
 
-test('normalizeConfig keeps user values over the defaults', () => {
-  const config = normalizeConfig({ latitude: 45.5, longitude: -73.6, unit: 'fahrenheit' });
-  assert.equal(config.latitude, 45.5);
-  assert.equal(config.longitude, -73.6);
-  assert.equal(config.unit, 'fahrenheit');
-});
-
-test('normalizeConfig coerces numeric strings coming from a form', () => {
-  const config = normalizeConfig({ latitude: '48.8', longitude: '2.3', poll_frequency: '600' });
-  assert.equal(config.latitude, 48.8);
-  assert.equal(config.longitude, 2.3);
-  assert.equal(config.poll_frequency, 600);
-  assert.equal(typeof config.poll_frequency, 'number');
-});
-
-test('normalizeConfig falls back to the default for a missing numeric field', () => {
-  const config = normalizeConfig({ unit: 'celsius' });
-  assert.equal(config.poll_frequency, DEFAULT_CONFIG.poll_frequency);
-});
-
-test('GLADYS_PREFER_LOCAL defaults to true and only an explicit false disables it', () => {
-  assert.equal(normalizeConfig().GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: true }).GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: false }).GLADYS_PREFER_LOCAL, false);
+test('slots: empty ones skipped, invalid ones reported, commands off by default', () => {
+  const config = normalizeConfig({
+    url_1: '192.0.2.50',
+    password_1: ' pw ',
+    url_2: 'ftp://x',
+    url_3: '192.0.2.52',
+    language: 'de',
+  });
+  assert.deepEqual(config.printers, [
+    { slot: 1, url: 'http://192.0.2.50', password: ' pw ' },
+    { slot: 3, url: 'http://192.0.2.52', password: '' },
+  ]);
+  assert.deepEqual(config.invalidSlots, [2]);
+  assert.equal(config.language, 'de');
+  assert.equal(config.allowControl, false);
+  assert.equal(normalizeConfig({ allow_control: true }).allowControl, true);
+  assert.equal(normalizeConfig({ allow_control: 'true' }).allowControl, true);
+  assert.equal(normalizeConfig({ allow_control: 1 }).allowControl, false);
+  assert.equal(normalizeConfig({ language: 'it' }).language, 'fr');
+  assert.deepEqual(normalizeConfig(null).printers, []);
 });

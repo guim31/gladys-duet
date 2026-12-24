@@ -1,169 +1,237 @@
 // -----------------------------------------------------------------------------
-// Dashboard widgets (SDK v0.14+, Gladys 5.1+).
+// Dashboard widget (manifest `widgets`, Gladys 5.1+): `printer`, "3D printer".
 //
-// A widget puts the integration's own data on the Gladys dashboard without a
-// dedicated core widget. The manifest `widgets` field declares its identity
-// (key, label, icon, optional per-instance `settings`); at runtime the
-// integration returns a DECLARATIVE content — `text`, `value`, `gauge`,
-// `status`, `chart`, `card-list`, `image`, `button` — that the core renders
-// with its own theme, dark mode and translations. No HTML, no CSS.
+// The Gladys device box already lists every feature. What the widget adds:
+// the print at a glance (progress gauge, time left, temperatures as live
+// tiles), the layer, when it will finish, the message the printer waits on,
+// and — when the user allowed commands — the buttons that matter in the
+// current state: pause while printing, resume or cancel (with a
+// confirmation) once paused, as RepRapFirmware only cancels a paused print.
+// No heating button: this integration never heats anything.
 //
-// Each entry of WIDGETS is keyed by the widget `key` and exposes:
-//   - get(gladys, { settings, language, units, config }): the content,
-//     registered by index.js with `gladys.onWidgetGet(key, ...)`;
-//   - action(gladys, { actionKey, params, settings, config }) (optional): a
-//     tapped `button` carrying an `action`, registered with
-//     `gladys.onWidgetAction`.
-//
-// Check your contents in the tests with `validateWidgetContent` (exported by
-// the SDK, see test/widgets.test.js), or run with DEBUG=gladys-integration-sdk
-// to have the SDK log every violation of the vocabulary and the budget.
+// Budget (8 components): one gauge, three tiles, one status list, two
+// buttons at most — 7. No button opens a form, so Gladys 5.1 is enough.
 // -----------------------------------------------------------------------------
 
-import {
-  createLogger,
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_TRANSPORTS,
-  WIDGET_COLORS,
-} from '@gladysassistant/integration-sdk';
-import { identifyDevice } from './devices/index.js';
-import { weatherStation } from './devices/weatherStation.js';
-import { plug } from './devices/plug.js';
-import { light } from './devices/light.js';
+import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { deviceIds, heaterKeys } from './devices.js';
+import { hasJob, isKnown } from './duet/model.js';
+import { CommandError, WIDGET_KEY } from './hub.js';
+import { DONE_TEXT, STATE_LABELS, formatDuration, heaterName } from './texts.js';
 
-const logger = createLogger({ name: 'widgets' });
+export { WIDGET_KEY };
 
-// Widget key, as declared in the manifest `widgets` field.
-export const DEMO_STATUS_WIDGET = 'demo_status';
-
-// Keys of the `button` actions the demo_status content declares.
-const DEMO_STATUS_ACTIONS = { IDENTIFY_LIGHT: 'identify_light' };
-
-// How the plug transport reads in the status list.
-const TRANSPORT_STATUS = {
-  [DEVICE_TRANSPORTS.LOCAL]: { value: { en: 'Local', fr: 'Locale' }, color: WIDGET_COLORS.SUCCESS },
-  [DEVICE_TRANSPORTS.CLOUD]: { value: { en: 'Cloud', fr: 'Cloud' }, color: WIDGET_COLORS.INFO },
-  [DEVICE_TRANSPORTS.UNREACHABLE]: {
-    value: { en: 'Unreachable', fr: 'Injoignable' },
-    color: WIDGET_COLORS.DANGER,
+export const TEXT = {
+  pick: {
+    en: 'Choose a Duet printer in the widget settings.',
+    fr: 'Choisissez une imprimante Duet dans les réglages du widget.',
+    de: 'Wähle einen Duet-Drucker in den Widget-Einstellungen.',
+    es: 'Elija una impresora Duet en los ajustes del widget.',
   },
+  unknown: {
+    en: 'This printer is not configured in the Duet integration anymore.',
+    fr: "Cette imprimante n'est plus configurée dans l'intégration Duet.",
+    de: 'Dieser Drucker ist in der Duet-Integration nicht mehr eingerichtet.',
+    es: 'Esta impresora ya no está configurada en la integración Duet.',
+  },
+  waiting: {
+    en: 'Waiting for the printer to answer.',
+    fr: "En attente d'une réponse de l'imprimante.",
+    de: 'Warte auf eine Antwort des Druckers.',
+    es: 'Esperando la respuesta de la impresora.',
+  },
+  progress: { en: 'Progress', fr: 'Progression', de: 'Fortschritt', es: 'Progreso' },
+  left: { en: 'Time left', fr: 'Restant', de: 'Restzeit', es: 'Restante' },
+  state: { en: 'State', fr: 'État', de: 'Status', es: 'Estado' },
+  file: { en: 'File', fr: 'Fichier', de: 'Datei', es: 'Archivo' },
+  layer: { en: 'Layer', fr: 'Couche', de: 'Schicht', es: 'Capa' },
+  elapsed: { en: 'Elapsed', fr: 'Écoulé', de: 'Verstrichen', es: 'Transcurrido' },
+  finish: { en: 'Ends at', fr: 'Fin vers', de: 'Fertig um', es: 'Termina a las' },
+  targets: { en: 'Targets', fr: 'Consignes', de: 'Solltemperaturen', es: 'Consignas' },
+  message: { en: 'Message', fr: 'Message', de: 'Meldung', es: 'Mensaje' },
+  pause: { en: 'Pause', fr: 'Pause', de: 'Pausieren', es: 'Pausar' },
+  resume: { en: 'Resume', fr: 'Reprendre', de: 'Fortsetzen', es: 'Reanudar' },
+  cancel: { en: 'Cancel', fr: 'Annuler', de: 'Abbrechen', es: 'Cancelar' },
 };
 
-// A live tile references a feature by its external_id: read it from the
-// discovery payload itself, so the widget and the device never disagree.
-function featureExternalId(gladys, config, blueprint, category) {
-  const device = blueprint.buildDevice(gladys, config);
-  return device.features.find((feature) => feature.category === category).external_id;
+const STATE_COLORS = {
+  unreachable: WIDGET_COLORS.DANGER,
+  unauthorized: WIDGET_COLORS.DANGER,
+  halted: WIDGET_COLORS.DANGER,
+  idle: WIDGET_COLORS.NEUTRAL,
+  off: WIDGET_COLORS.NEUTRAL,
+  busy: WIDGET_COLORS.INFO,
+  simulating: WIDGET_COLORS.INFO,
+  printing: WIDGET_COLORS.PRIMARY,
+  resuming: WIDGET_COLORS.PRIMARY,
+  pausing: WIDGET_COLORS.WARNING,
+  paused: WIDGET_COLORS.WARNING,
+  cancelling: WIDGET_COLORS.WARNING,
+};
+
+export const WIDGET_ACTIONS = ['pause', 'resume', 'cancel'];
+
+const pick = (table, language) => table[language] ?? table.en;
+const textOnly = (text, ttl = 60) => ({
+  ttl_seconds: ttl,
+  components: [{ type: 'text', variant: 'body', text }],
+});
+
+function temperatureText(celsius, units) {
+  const value = units === 'us' ? Math.round((celsius * 9) / 5 + 32) : Math.round(celsius);
+  return `${value} °${units === 'us' ? 'F' : 'C'}`;
 }
 
-function plugConnectionStatus(gladys, config) {
-  const { transport, degraded } = plug.transport(gladys, config);
-  const { value, color } = TRANSPORT_STATUS[transport];
-  if (degraded) {
-    return {
-      value: { en: `${value.en} (degraded mode)`, fr: `${value.fr} (mode dégradé)` },
-      color: WIDGET_COLORS.WARNING,
-    };
+function clockTime(date, language) {
+  try {
+    return date.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return date.toISOString().slice(11, 16);
   }
-  return { value, color };
+}
+
+function button(language, key, icon, extra = {}) {
+  return { type: 'button', label: pick(TEXT[key], language), icon, action: { key }, ...extra };
+}
+
+/** The buttons of the current state (none without the permission). */
+function buttons(state, language) {
+  if (state === 'printing') {
+    return [button(language, 'pause', 'pause')];
+  }
+  if (state === 'paused') {
+    const cancel = button(language, 'cancel', 'x-circle', { style: 'danger' });
+    cancel.action.confirm = true;
+    return [button(language, 'resume', 'play'), cancel];
+  }
+  return [];
+}
+
+/**
+ * The widget content for a printer.
+ * @param {object} hub
+ * @param {{ settings?: object, language?: string, units?: string }} request
+ */
+export function buildContent(hub, { settings = {}, language = 'en', units = 'metric' }) {
+  const lang = STATE_LABELS[language] ? language : 'en';
+  if (typeof settings.device !== 'string' || settings.device === '') {
+    return textOnly(pick(TEXT.pick, lang), 300);
+  }
+  const printer = [...hub.printers.values()].find(
+    (p) => deviceIds(hub.gladys, p.slot).device === settings.device,
+  );
+  if (!printer) {
+    return textOnly(pick(TEXT.unknown, lang), 300);
+  }
+  if (!printer.capabilities) {
+    return textOnly(pick(TEXT.waiting, lang), 30);
+  }
+  const ids = deviceIds(hub.gladys, printer.slot);
+  const snapshot = printer.link.snapshot;
+  const job = hasJob(snapshot.state);
+  const known = isKnown(snapshot.state);
+  const heaters = heaterKeys(printer.capabilities);
+  const single = printer.capabilities.tools.length === 1;
+  const components = [
+    {
+      type: 'gauge',
+      label: pick(TEXT.progress, lang),
+      device_feature: ids.feature('progress'),
+      color: WIDGET_COLORS.PRIMARY,
+    },
+    { type: 'value', label: pick(TEXT.left, lang), device_feature: ids.feature('time_left') },
+  ];
+  // Two temperature tiles: the first nozzle and the bed (or the next heater).
+  for (const key of heaters.filter((k) => k !== 'chamber').slice(0, 1)) {
+    components.push({
+      type: 'value',
+      label: heaterName(key, lang, true),
+      device_feature: ids.feature(`${key}_temperature`),
+    });
+  }
+  const second = heaters.includes('bed') ? 'bed' : heaters[1];
+  if (second && components.length < 4) {
+    components.push({
+      type: 'value',
+      label: heaterName(second, lang, single),
+      device_feature: ids.feature(`${second}_temperature`),
+    });
+  }
+
+  const items = [
+    {
+      label: pick(TEXT.state, lang),
+      value: STATE_LABELS[lang][snapshot.state].slice(0, 40),
+      color: STATE_COLORS[snapshot.state],
+    },
+  ];
+  if (known && snapshot.message) {
+    items.push({
+      label: pick(TEXT.message, lang),
+      value: snapshot.message.slice(0, 40),
+      icon: 'alert-triangle',
+      color: WIDGET_COLORS.WARNING,
+    });
+  }
+  if (known && job && snapshot.file) {
+    items.push({ label: pick(TEXT.file, lang), value: snapshot.file.slice(0, 40), icon: 'file' });
+  }
+  if (known && job && snapshot.layer !== null) {
+    const value = snapshot.layers ? `${snapshot.layer} / ${snapshot.layers}` : snapshot.layer;
+    items.push({ label: pick(TEXT.layer, lang), value, icon: 'layers' });
+  }
+  if (known && job && snapshot.printTime !== null) {
+    items.push({
+      label: pick(TEXT.elapsed, lang),
+      value: formatDuration(snapshot.printTime, lang),
+      icon: 'clock',
+    });
+  }
+  if (snapshot.state === 'printing' && snapshot.timeLeft !== null) {
+    items.push({
+      label: pick(TEXT.finish, lang),
+      value: clockTime(new Date(hub.now() + snapshot.timeLeft * 1000), lang),
+      icon: 'flag',
+    });
+  }
+  if (known) {
+    const targets = heaters
+      .map((key) => snapshot.heaters[key]?.target)
+      .filter((value) => typeof value === 'number' && value > 0)
+      .map((value) => temperatureText(value, units));
+    if (targets.length > 0) {
+      items.push({
+        label: pick(TEXT.targets, lang),
+        value: targets.join(' / ').slice(0, 40),
+        icon: 'thermometer',
+      });
+    }
+  }
+  components.push({ type: 'status', items });
+
+  if (known && hub.allowControl && settings.show_buttons !== false) {
+    components.push(...buttons(snapshot.state, lang));
+  }
+
+  return { ttl_seconds: job ? 30 : 300, components };
 }
 
 export const WIDGETS = {
-  [DEMO_STATUS_WIDGET]: {
-    // `settings` holds the per-instance values of the declared `settings`
-    // (none here); `language` and `units` are those of the user viewing the
-    // dashboard, for the values you format yourself. Multi-language objects
-    // (`{ en, fr }`) are picked by the core, like everywhere else.
-    async get(gladys, { config }) {
-      logger.debug(`onWidgetGet <- ${DEMO_STATUS_WIDGET}`);
-      return {
-        // Reload policy: the computed parts below only change with the
-        // config, and index.js nudges the widget on every (re)connection and
-        // config update (see refreshWidgets) — the TTL is just a safety net.
-        ttl_seconds: 300,
-        components: [
-          // Device-bound tiles: LIVE, they follow the published states over
-          // the core's real-time path. No TTL, no nudge involved.
-          {
-            type: 'value',
-            label: { en: 'Temperature', fr: 'Température' },
-            icon: 'thermometer',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              weatherStation,
-              DEVICE_FEATURE_CATEGORIES.TEMPERATURE_SENSOR,
-            ),
-          },
-          {
-            type: 'value',
-            label: { en: 'Office plug', fr: 'Prise du bureau' },
-            icon: 'zap',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              plug,
-              DEVICE_FEATURE_CATEGORIES.ENERGY_SENSOR,
-            ),
-          },
-          // Computed rows: what the integration knows that no device feature
-          // carries. Served from the core cache until the TTL or a nudge.
-          {
-            type: 'status',
-            items: [
-              {
-                label: { en: 'Plug connection', fr: 'Connexion de la prise' },
-                icon: 'wifi',
-                ...plugConnectionStatus(gladys, config),
-              },
-              {
-                label: { en: 'Observed location', fr: 'Position observée' },
-                icon: 'map-pin',
-                value: `${config.latitude.toFixed(2)}, ${config.longitude.toFixed(2)}`,
-                color: WIDGET_COLORS.NEUTRAL,
-              },
-            ],
-          },
-          // `params` are declared HERE and sent back as-is: the handler never
-          // receives user input (a dashboard can hang on a public wall).
-          {
-            type: 'button',
-            label: { en: 'Identify the light', fr: 'Identifier la lampe' },
-            icon: 'eye',
-            style: 'secondary',
-            action: {
-              key: DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT,
-              params: { device: light.deviceExternalId(gladys) },
-            },
-          },
-        ],
-      };
+  [WIDGET_KEY]: {
+    get(hub, request) {
+      return buildContent(hub, request ?? {});
     },
 
-    // Resolve an optional toast (string or multi-language object, ≤ 200
-    // characters). After a successful action the core drops the cached
-    // content and every open dashboard refetches it: no nudge needed.
-    async action(gladys, { actionKey, params, config }) {
-      logger.info(`onWidgetAction <- ${DEMO_STATUS_WIDGET}.${actionKey}`);
-      if (actionKey === DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT) {
-        return identifyDevice(gladys, params.device, config);
+    /**
+     * Resolves the toast (the widget action receives no language: all four);
+     * a refusal throws its CommandError, shown in red.
+     */
+    async action(hub, { actionKey, settings = {} }) {
+      if (!WIDGET_ACTIONS.includes(actionKey)) {
+        throw new CommandError('unknown_command');
       }
-      // Throwing acks the action as failed: the message reaches the user.
-      throw new Error(`Unknown widget action: ${actionKey}`);
+      await hub.command(settings.device, actionKey);
+      return DONE_TEXT[actionKey];
     },
   },
 };
-
-/**
- * Freshness nudge: ask the core to re-pull every widget NOW instead of
- * waiting for the content TTL. Call it when you KNOW a computed content
- * changed (here: the config, which drives the plug transport and the observed
- * location) — and after every (re)connection, since the nudges are
- * fire-and-forget: rate-limited core-side to 1 per 10 s per widget, dropped
- * silently while disconnected.
- */
-export function refreshWidgets(gladys) {
-  for (const key of Object.keys(WIDGETS)) {
-    gladys.requestWidgetRefresh(key);
-  }
-}

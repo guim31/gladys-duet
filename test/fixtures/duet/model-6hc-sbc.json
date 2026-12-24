@@ -1,0 +1,188 @@
+{
+  "boards": [
+    {
+      "canAddress": 0,
+      "firmwareDate": "2024-11-25",
+      "firmwareFileName": "Duet3Firmware_MB6HC.bin",
+      "firmwareName": "RepRapFirmware for Duet 3 MB6HC",
+      "firmwareVersion": "3.5.4",
+      "maxHeaters": 32,
+      "maxMotors": 6,
+      "mcuTemp": { "current": 41.2, "max": 42, "min": 30.1 },
+      "name": "Duet 3 MB6HC",
+      "shortName": "MB6HC",
+      "state": "running",
+      "uniqueId": "08DJM-9P63L-DJ3S0-7J1FA-3SD6R-TEST2",
+      "v12": { "current": 12.1, "max": 12.2, "min": 12 },
+      "vIn": { "current": 24.2, "max": 24.4, "min": 23.8 }
+    }
+  ],
+  "heat": {
+    "bedHeaters": [0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    "chamberHeaters": [3, -1, -1, -1],
+    "coldExtrudeTemperature": 160,
+    "coldRetractTemperature": 90,
+    "heaters": [
+      {
+        "active": 100,
+        "avgPwm": 0.412,
+        "current": 99.8,
+        "max": 150,
+        "min": -10,
+        "sensor": 0,
+        "standby": 0,
+        "state": "active"
+      },
+      {
+        "active": 250,
+        "avgPwm": 0.531,
+        "current": 249.6,
+        "max": 300,
+        "min": -10,
+        "sensor": 1,
+        "standby": 180,
+        "state": "active"
+      },
+      {
+        "active": 240,
+        "avgPwm": 0.12,
+        "current": 180.4,
+        "max": 300,
+        "min": -10,
+        "sensor": 2,
+        "standby": 180,
+        "state": "standby"
+      },
+      {
+        "active": 60,
+        "avgPwm": 0.8,
+        "current": 51.3,
+        "max": 80,
+        "min": -10,
+        "sensor": 3,
+        "standby": 0,
+        "state": "active"
+      }
+    ]
+  },
+  "job": {
+    "build": { "currentObject": 0, "m486Names": true, "m486Numbers": false, "objects": [] },
+    "duration": 4321,
+    "file": {
+      "customInfo": {},
+      "filament": [4513.2, 0],
+      "fileName": "0:/gcodes/idex/enclosure_clip_ABS.gcode",
+      "generatedBy": "PrusaSlicer 2.8.1+linux-x64-GTK3",
+      "height": 32.4,
+      "lastModified": "2026-12-19T21:40:12",
+      "layerHeight": 0.2,
+      "numLayers": 162,
+      "printTime": 9912,
+      "simulatedTime": null,
+      "size": 5242880,
+      "thumbnails": []
+    },
+    "filePosition": 2097152,
+    "lastDuration": null,
+    "lastFileAborted": false,
+    "lastFileCancelled": false,
+    "lastFileName": "0:/gcodes/calibration_cube.gcode",
+    "lastFileSimulated": false,
+    "lastWarmUpDuration": null,
+    "layer": 64,
+    "layerTime": 38.2,
+    "layers": [],
+    "pauseDuration": 0,
+    "rawExtrusion": 1808.4,
+    "timesLeft": { "filament": 6120, "file": 6480, "slicer": 5590 },
+    "warmUpDuration": 312
+  },
+  "network": {
+    "corsSite": null,
+    "hostname": "duet3",
+    "interfaces": [
+      {
+        "actualIP": "192.0.2.60",
+        "gateway": "192.0.2.1",
+        "mac": "02:00:00:00:00:60",
+        "speed": 1000,
+        "state": "active",
+        "subnet": "255.255.255.0",
+        "type": "lan"
+      }
+    ],
+    "name": "IDEX Workshop"
+  },
+  "sbc": {
+    "appArmor": false,
+    "cpu": { "avgLoad": 0.12, "hardware": "BCM2835", "numCores": 4, "temperature": 52.1 },
+    "distribution": "Debian GNU/Linux 12 (bookworm)",
+    "dsf": {
+      "buildDateTime": "2024-11-26T09:12:00",
+      "pluginSupport": true,
+      "rootPluginSupport": false,
+      "version": "3.5.4"
+    },
+    "memory": { "available": 3204448256, "total": 4083286016 },
+    "model": "Raspberry Pi 4 Model B Rev 1.4",
+    "uptime": 81234.5
+  },
+  "state": {
+    "atxPower": true,
+    "beep": null,
+    "currentTool": 0,
+    "displayMessage": "",
+    "gpOut": [],
+    "laserPwm": null,
+    "logFile": "0:/sys/eventlog.txt",
+    "logLevel": "warn",
+    "machineMode": "FFF",
+    "macroRestarted": false,
+    "messageBox": null,
+    "msUpTime": 112,
+    "nextTool": -1,
+    "powerFailScript": "",
+    "previousTool": 1,
+    "restorePoints": [],
+    "startupError": null,
+    "status": "processing",
+    "thisActive": true,
+    "thisInput": null,
+    "time": "2026-12-20T14:02:07",
+    "upTime": 88213
+  },
+  "tools": [
+    {
+      "active": [250],
+      "axes": [[0], [1]],
+      "extruders": [0],
+      "fans": [0],
+      "filamentExtruder": 0,
+      "heaters": [1],
+      "isRetracted": false,
+      "mix": [1],
+      "name": "Left",
+      "number": 0,
+      "offsets": [0, 0, 0],
+      "spindle": -1,
+      "standby": [180],
+      "state": "active"
+    },
+    {
+      "active": [240],
+      "axes": [[3], [1]],
+      "extruders": [1],
+      "fans": [1],
+      "filamentExtruder": 1,
+      "heaters": [2],
+      "isRetracted": true,
+      "mix": [1],
+      "name": "Right",
+      "number": 1,
+      "offsets": [0, 0.12, -0.05],
+      "spindle": -1,
+      "standby": [180],
+      "state": "standby"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "apiLevel": 1,
+  "err": 0,
+  "isEmulated": true,
+  "sessionTimeout": 8000,
+  "boardType": "duet3mb6hc100"
+}
