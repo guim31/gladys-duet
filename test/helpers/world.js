@@ -16,7 +16,6 @@ import { FakeDuet, PASSWORD, until } from './fakeDuet.js';
 export const FAST_TIMINGS = {
   interval: 40,
   retryInterval: 40,
-  afterCommand: 10,
   confirmStep: 10,
   confirmAttempts: 100,
   tolerance: 2,

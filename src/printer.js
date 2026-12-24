@@ -31,10 +31,11 @@ const logger = createLogger({ name: 'duet-printer' });
 export const DEFAULT_TIMINGS = {
   interval: 5_000,
   retryInterval: 30_000,
-  afterCommand: 1_000,
-  // After a code, the state it leads to is awaited this long (10 × 0.5 s).
+  // After a code, the state it leads to is awaited: 10 reads 0.5 s apart, 8 s
+  // at most (the actions of Gladys time out after 20 s).
   confirmStep: 500,
   confirmAttempts: 10,
+  confirmTimeout: 8_000,
   // Failed reads in a row before the printer shows as unreachable.
   tolerance: 2,
 };
@@ -78,8 +79,6 @@ export class PrinterLink extends EventEmitter {
     this.identity = { name: null, board: null, firmware: null, dsf: null };
     this.timer = null;
     this.running = null;
-    // A re-read asked for after a command: a cycle in progress must not push it back.
-    this.refreshDue = 0;
     this.stopped = false;
   }
 
@@ -116,16 +115,9 @@ export class PrinterLink extends EventEmitter {
   /** One reading cycle; concurrent calls share the one in progress. */
   refresh() {
     if (!this.running) {
-      const startedAt = this.now();
       this.running = this.#cycle().finally(() => {
         this.running = null;
-        let delay = this.#nextDelay();
-        if (this.refreshDue > startedAt) {
-          delay = Math.min(delay, Math.max(0, this.refreshDue - this.now()));
-        } else {
-          this.refreshDue = 0;
-        }
-        this.#schedule(delay);
+        this.#schedule(this.#nextDelay());
       });
     }
     return this.running;
@@ -153,8 +145,9 @@ export class PrinterLink extends EventEmitter {
     for (const event of printEvents(this.lastKnown, snapshot)) {
       this.emit('print', event);
     }
-    if (snapshot.state !== 'off') {
-      // Kept through a power loss: the state after it decides the events.
+    if (snapshot.state !== 'off' || snapshot.lastDuration !== null) {
+      // Kept through a power loss in a print: the state after it decides the
+      // events. A print already over (`M81` in stop.g) is settled now.
       this.lastKnown = snapshot;
     }
     this.#publish(snapshot, null);
@@ -232,17 +225,24 @@ export class PrinterLink extends EventEmitter {
       throw new PrinterCommandError('command_failed', err.message);
     }
     logger.info(`Printer ${this.slot}: ${name} sent (${code})`);
+    const deadline = this.now() + this.timings.confirmTimeout;
     for (let attempt = 0; attempt < this.timings.confirmAttempts; attempt += 1) {
       await sleep(this.timings.confirmStep);
       if (this.stopped) {
-        break;
+        // Reconfigured or stopped meanwhile: nothing more to say about it.
+        throw new PrinterCommandError('unreachable');
       }
       await this.refresh().catch(() => {});
       if (CONFIRMED[name](this.snapshot.state)) {
         return;
       }
+      if (this.now() > deadline) {
+        break;
+      }
     }
     logger.warn(`Printer ${this.slot}: ${name} not confirmed (state ${this.snapshot.state})`);
-    throw new PrinterCommandError('not_confirmed');
+    // A pause asked during a macro (heating in start.g, a tool change) waits
+    // for its end (GCodes2.cpp, deferred pause): say so.
+    throw new PrinterCommandError(name === 'pause' ? 'pause_pending' : 'not_confirmed');
   }
 }

@@ -265,13 +265,15 @@ export function printEvents(previous, next) {
   if (!previous || !isKnown(previous.state) || !isKnown(next.state)) {
     return [];
   }
-  // Power lost, the board still alive: `off` hides every other state. What
-  // comes once the power is back decides (the caller keeps `previous`).
-  if (next.state === 'off') {
+  const was = inPrint(previous.state);
+  // Power lost, the board still alive: `off` hides every other state. In a
+  // print (no lastDuration yet), what comes once the power is back decides
+  // (the caller keeps `previous`); a print already over (`M81` at the end of
+  // the file) is settled now.
+  if (next.state === 'off' && !(was && next.lastDuration !== null)) {
     return [];
   }
   const events = [];
-  const was = inPrint(previous.state);
   const is = inPrint(next.state);
   const info = {
     file: (is ? next.file : null) ?? previous.file ?? next.file,

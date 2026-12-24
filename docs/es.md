@@ -110,7 +110,8 @@ limitar a una impresora.
 - **Impresión terminada** — variables: nombre de la impresora, archivo,
   tiempo de impresión (en texto, como `1 h 05 min`, y en minutos).
 - **Impresión cancelada o interrumpida** — se puede limitar a un motivo:
-  cancelada (por alguien), interrumpida (parada de emergencia, reinicio de la
+  cancelada (por alguien; en modo
+  autónomo, también un `abort` en el archivo, que el firmware no distingue), interrumpida (parada de emergencia, reinicio de la
   placa). Variables: nombre de la impresora, archivo, tiempo de impresión,
   motivo.
 - **Parada de emergencia o fallo de calentador** — la placa hizo una parada

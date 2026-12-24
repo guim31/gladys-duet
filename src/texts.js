@@ -190,6 +190,8 @@ export const COMMAND_ERRORS = {
     command_failed: 'The Duet refused the command.',
     not_confirmed: 'Command sent, but the printer did not change state: check it.',
     unknown_command: 'Unknown command.',
+    pause_pending:
+      'Pause sent, not seen yet: the printer pauses once its current macro (heating, tool change) ends.',
   },
   fr: {
     not_printing: 'Aucune impression en cours.',
@@ -206,6 +208,8 @@ export const COMMAND_ERRORS = {
     command_failed: 'La Duet a refusé la commande.',
     not_confirmed: "Commande envoyée, mais l'imprimante n'a pas changé d'état : vérifiez-la.",
     unknown_command: 'Commande inconnue.',
+    pause_pending:
+      "Pause envoyée, pas encore visible : l'imprimante se met en pause à la fin de sa macro en cours (chauffe, changement d'outil).",
   },
   de: {
     not_printing: 'Kein Druck aktiv.',
@@ -220,6 +224,8 @@ export const COMMAND_ERRORS = {
     command_failed: 'Die Duet hat den Befehl abgelehnt.',
     not_confirmed: 'Befehl gesendet, aber der Drucker hat seinen Status nicht geändert: Prüfe ihn.',
     unknown_command: 'Unbekannter Befehl.',
+    pause_pending:
+      'Pause gesendet, noch nicht sichtbar: Der Drucker pausiert, sobald sein laufendes Makro (Aufheizen, Werkzeugwechsel) endet.',
   },
   es: {
     not_printing: 'No hay ninguna impresión en curso.',
@@ -235,6 +241,8 @@ export const COMMAND_ERRORS = {
     command_failed: 'La Duet ha rechazado el comando.',
     not_confirmed: 'Comando enviado, pero la impresora no ha cambiado de estado: compruébela.',
     unknown_command: 'Comando desconocido.',
+    pause_pending:
+      'Pausa enviada, aún no visible: la impresora se pausará al terminar su macro en curso (calentamiento, cambio de herramienta).',
   },
 };
 

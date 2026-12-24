@@ -342,7 +342,7 @@ test('a command reads a fresh state first, and fails when the printer does not f
   printer.ignoreCodes = true;
   const pause = await world.gladys.fake.widgetAction('printer', 'pause', {}, { settings });
   assert.equal(pause.success, false);
-  assert.match(pause.error.fr, /n'a pas changé d'état/);
+  assert.match(pause.error.fr, /Pause envoyée, pas encore visible/);
   assert.deepEqual(printer.codes, ['M25']);
 });
 

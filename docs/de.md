@@ -111,7 +111,9 @@ einen Drucker beschränken.
 - **Druck fertig** — Variablen: Druckername, Datei, Druckdauer (als Text, wie
   `1 Std. 05 Min.`, und in Minuten).
 - **Druck abgebrochen** — lässt sich auf einen Grund beschränken:
-  abgebrochen (von jemandem), unterbrochen (Notstopp, Neustart der Platine).
+  abgebrochen (von jemandem; im
+  eigenständigen Modus auch ein `abort` in der Datei, den die Firmware nicht
+  unterscheidet), unterbrochen (Notstopp, Neustart der Platine).
   Variablen: Druckername, Datei, Druckdauer, Grund.
 - **Notstopp oder Heizungsfehler** — die Platine hat einen Notstopp
   ausgeführt (`M112`, Notstopp-Taste) oder eine Heizung meldet einen Fehler,

@@ -290,7 +290,8 @@ sessionTimeout }` (`err` 1 mot de passe refusé, 2 plus de session libre, 8 au p
   de `processing` à `idle` sans pause. À défaut, une impression qui quitte `paused`/`cancelling` a été annulée
   (RRF refuse `M0` hors pause). `halted` ou un `upTime` qui recule (redémarrage) = interrompue.
 - **`off` masque tout** (RepRap.cpp : perte de l'alimentation, carte sur USB/5 V) : aucun événement, et le
-  dernier état connu est gardé ; l'état d'après décide.
+  dernier état connu est gardé ; l'état d'après décide Exception : un `off` alors
+  que `lastDuration` est revenu (`M81` en fin de fichier) clôt l'impression tout de suite.
 - **`rr_gcode` répond `{ buff }`** et `/machine/code?async=true` une chaîne vide, même pour un code refusé : une
   commande relit l'état avant (il peut dater de 5 s), puis attend l'état qu'elle entraîne (5 s) avant de
   répondre en vert.

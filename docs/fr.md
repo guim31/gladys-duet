@@ -110,7 +110,8 @@ limité à une imprimante.
 - **Impression terminée** — variables : nom de l'imprimante, fichier, durée
   d'impression (en texte, comme `1 h 05 min`, et en minutes).
 - **Impression annulée ou interrompue** — peut être limité à un motif :
-  annulée (par quelqu'un), interrompue (arrêt d'urgence, redémarrage de la
+  annulée (par quelqu'un ; en mode
+  autonome, aussi un `abort` dans le fichier, que le firmware ne distingue pas), interrompue (arrêt d'urgence, redémarrage de la
   carte). Variables : nom de l'imprimante, fichier, durée d'impression, motif.
 - **Arrêt d'urgence ou défaut de chauffe** — la carte s'est arrêtée en urgence
   (`M112`, bouton d'arrêt d'urgence), ou une chauffe est passée en défaut, en

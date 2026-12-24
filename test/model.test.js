@@ -201,6 +201,18 @@ test('a power loss (off) fires nothing; the state after it decides', () => {
   assert.deepEqual(printEvents(snap('printing'), snap('paused')).length, 1);
 });
 
+test('off once the print is over (M81 at its end) settles the print now', () => {
+  assert.deepEqual(types(printEvents(snap('printing'), snap('off', { lastDuration: 3600 }))), [
+    'done',
+  ]);
+  assert.deepEqual(types(printEvents(snap('printing'), snap('off', { lastDuration: 0 }))), [
+    'failed:cancelled',
+  ]);
+  // Then a new print after M80: started, like from idle.
+  const off = snap('off', { lastDuration: 3600 });
+  assert.deepEqual(types(printEvents(off, snap('printing', { file: 'b.gcode' }))), ['started']);
+});
+
 test('an emergency stop aborts the print and fires an error; a reboot aborts it', () => {
   assert.deepEqual(types(printEvents(snap('printing'), snap('halted'))), [
     'failed:aborted',

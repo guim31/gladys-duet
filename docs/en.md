@@ -105,7 +105,8 @@ to one printer.
 - **Print finished** — variables: printer name, file, print time (text, like
   `1 h 05 min`, and in minutes).
 - **Print cancelled or aborted** — can be limited to a reason: cancelled (by
-  someone), aborted (emergency stop, restart of the board). Variables:
+  someone; in standalone mode, also an `abort` in the file, which the
+  firmware does not tell apart), aborted (emergency stop, restart of the board). Variables:
   printer name, file, print time, reason.
 - **Emergency stop or heater fault** — the board halted (`M112`, emergency
   stop button), or a heater went into fault, during a print or not. Can be
