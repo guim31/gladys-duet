@@ -186,6 +186,8 @@ export class PrinterLink extends EventEmitter {
     if (!code) {
       throw new PrinterCommandError('unknown_command');
     }
+    // Counted from here: the whole command stays within Gladys' 20 s timeout.
+    const deadline = this.now() + this.timings.confirmTimeout;
     // The last read may be 5 s old: someone may have acted from Duet Web Control.
     await this.refresh().catch(() => {});
     const { state } = this.snapshot;
@@ -225,19 +227,18 @@ export class PrinterLink extends EventEmitter {
       throw new PrinterCommandError('command_failed', err.message);
     }
     logger.info(`Printer ${this.slot}: ${name} sent (${code})`);
-    const deadline = this.now() + this.timings.confirmTimeout;
     for (let attempt = 0; attempt < this.timings.confirmAttempts; attempt += 1) {
       await sleep(this.timings.confirmStep);
       if (this.stopped) {
         // Reconfigured or stopped meanwhile: nothing more to say about it.
         throw new PrinterCommandError('unreachable');
       }
+      if (this.now() > deadline) {
+        break;
+      }
       await this.refresh().catch(() => {});
       if (CONFIRMED[name](this.snapshot.state)) {
         return;
-      }
-      if (this.now() > deadline) {
-        break;
       }
     }
     logger.warn(`Printer ${this.slot}: ${name} not confirmed (state ${this.snapshot.state})`);
